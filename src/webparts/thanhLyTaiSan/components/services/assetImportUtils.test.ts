@@ -3,6 +3,7 @@ import {
   dedupeImportRowsByProductCode,
   mapImportRowToSharePointPayload,
   mapRawImportRow,
+  parseAssetImportWorkbook,
   type IAssetImportRow
 } from './assetImportUtils';
 
@@ -56,6 +57,30 @@ describe('assetImportUtils', () => {
     const payload = mapImportRowToSharePointPayload(row as IAssetImportRow);
 
     expect(payload.Price).toBe(1500000);
+    expect(payload).not.toHaveProperty('PriceBefore');
+  });
+
+  it('parses PriceBefore and writes it only when the column is present', () => {
+    const formattedRow = mapRawImportRow({
+      ProductCode: 'TS-BEFORE',
+      PriceBefore: '1.500.000'
+    });
+    const emptyCellRow = mapRawImportRow({
+      ProductCode: 'TS-BEFORE',
+      PriceBefore: ''
+    });
+    const missingColumnPayload = mapImportRowToSharePointPayload(
+      mapRawImportRow({
+        ProductCode: 'TS-BEFORE',
+        Price: 100000
+      }) as IAssetImportRow
+    );
+
+    expect(formattedRow?.priceBefore).toBe(1500000);
+    expect(mapImportRowToSharePointPayload(formattedRow as IAssetImportRow).PriceBefore).toBe(1500000);
+    expect(emptyCellRow?.priceBefore).toBe(0);
+    expect(mapImportRowToSharePointPayload(emptyCellRow as IAssetImportRow).PriceBefore).toBe(0);
+    expect(missingColumnPayload).not.toHaveProperty('PriceBefore');
   });
 
   it('parses Stock from formatted strings', () => {
@@ -72,6 +97,49 @@ describe('assetImportUtils', () => {
 
     expect(payload.DescriptionProduct).toBe('Mo ta san pham');
     expect(payload).not.toHaveProperty('Description');
+  });
+
+  it('sends null for a blank InServiceDate and keeps a real date', () => {
+    ['', '   ', undefined].forEach((inServiceDate: string | undefined) => {
+      const row = mapRawImportRow({ ProductCode: 'TS-DATE', InServiceDate: inServiceDate });
+
+      expect(mapImportRowToSharePointPayload(row as IAssetImportRow).InServiceDate).toBe(null);
+    });
+
+    const rowWithoutColumn = mapRawImportRow({ ProductCode: 'TS-DATE' });
+
+    expect(mapImportRowToSharePointPayload(rowWithoutColumn as IAssetImportRow).InServiceDate).toBe(null);
+    expect(mapImportRowToSharePointPayload(createRow()).InServiceDate).toBe('2024-01-01');
+  });
+
+  it('keeps the exact Excel date without shifting a day by timezone', async () => {
+    const XLSX = await import(/* webpackChunkName: 'xlsx-import' */ 'xlsx');
+    const worksheet = XLSX.utils.aoa_to_sheet([
+      ['ProductCode', 'InServiceDate'],
+      ['TS-1', { t: 'n', v: 45911, z: 'dd/mm/yyyy' }],
+      ['TS-2', { t: 'n', v: 43831, z: 'dd/mm/yyyy' }],
+      ['TS-3', '']
+    ]);
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'Sheet1');
+    const parsed = await parseAssetImportWorkbook(
+      XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer
+    );
+
+    expect(parsed.rows.map((row: IAssetImportRow) => row.inServiceDate)).toEqual(['2025-09-11', '2020-01-01', '']);
+  });
+
+  it('reads text dates as day/month/year', () => {
+    const cases: Array<[string, string]> = [
+      ['11/09/2025', '2025-09-11'],
+      ['25/09/2025', '2025-09-25'],
+      ['2025-09-11', '2025-09-11'],
+      ['31/02/2025', '31/02/2025']
+    ];
+
+    cases.forEach(([value, expected]: [string, string]) => {
+      expect(mapRawImportRow({ ProductCode: 'TS-DATE', InServiceDate: value })?.inServiceDate).toBe(expected);
+    });
   });
 
   it('maps only supported headers including IsVisibleToBuyer', () => {

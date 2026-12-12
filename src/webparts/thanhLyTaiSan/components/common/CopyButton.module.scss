@@ -1,0 +1,26 @@
+@import '../../styles/liquidation-theme';
+
+.copyButton {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid $mag-border-ghost;
+  border-radius: $mag-radius-sm;
+  background: $mag-surface-card;
+  color: $mag-text-accent;
+  cursor: pointer;
+
+  &:hover {
+    border-color: $mag-accent-gold;
+    background: $mag-surface-hover;
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: $mag-focus-ring;
+  }
+}

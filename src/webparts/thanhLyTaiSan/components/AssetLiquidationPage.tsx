@@ -1,13 +1,17 @@
 import * as React from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { AssetGrid } from './AssetGrid';
-import { FilterBar } from './FilterBar';
-import { NoticeBanner, PaginationBar, StatCard } from './common';
+import { FilterBar, type IFilterChip } from './FilterBar';
+import { ConfirmDialog, DialogSection, EmptyState, NoticeBanner, PaginationBar, StatCard } from './common';
+import { LoadingOverlay } from './LoadingOverlay';
+import type { IOrderDetail } from './orderDetail/types';
 import type { IAssetFilters, IAssetItem, ICartItem } from './types';
 import { upsertCartItem } from './services/cartService';
-import { LoadingOverlay } from './LoadingOverlay';
+import { checkoutItems } from './services/checkoutService';
+import { getStockReservationErrorMessage, isStockReservationError } from './services/orderTransactionService';
+import { formatCurrency } from './utils/format';
+import { scrollToPageTop } from './utils/scrollToPageTop';
 import { useToast } from './ToastProvider';
-import { scrollToElement } from './utils/scrollToElement';
 import styles from './AssetLiquidationPage.module.scss';
 
 export interface IAssetLiquidationPageProps {
@@ -24,6 +28,15 @@ export interface IAssetLiquidationPageProps {
   assetLoadError: string;
   cartItems: ICartItem[];
   onRefreshCart: () => Promise<ICartItem[]>;
+  onAssetsRefresh: () => Promise<IAssetItem[]>;
+  onRetryLoadAssets: () => void;
+  onPurchaseSuccess: (orderDetail: IOrderDetail) => void;
+}
+
+interface IBuyNowRequest {
+  asset: IAssetItem;
+  quantity: number;
+  isInCart: boolean;
 }
 
 type TSortOption = 'latest' | 'priceAsc' | 'priceDesc' | 'nameAsc';
@@ -97,27 +110,27 @@ function getSortLabel(sortValue: TSortOption): string {
   }
 }
 
-function getActiveFilterChips(filters: IAssetFilters, searchValue: string, sortValue: TSortOption): string[] {
-  const chips: string[] = [];
+function getActiveFilterChips(filters: IAssetFilters, searchValue: string, sortValue: TSortOption): IFilterChip[] {
+  const chips: IFilterChip[] = [];
 
   if (filters.condition) {
-    chips.push('Tình trạng: ' + filters.condition);
+    chips.push({ key: 'condition', label: 'Tình trạng: ' + filters.condition });
   }
 
   if (filters.site) {
-    chips.push('Địa điểm: ' + filters.site);
+    chips.push({ key: 'site', label: 'Địa điểm: ' + filters.site });
   }
 
   if (filters.address) {
-    chips.push('Địa chỉ: ' + filters.address);
+    chips.push({ key: 'address', label: 'Địa chỉ: ' + filters.address });
   }
 
   if (searchValue.trim()) {
-    chips.push('Từ khóa: ' + searchValue.trim());
+    chips.push({ key: 'search', label: 'Từ khóa: ' + searchValue.trim() });
   }
 
   if (sortValue !== 'latest') {
-    chips.push('Sắp xếp: ' + getSortLabel(sortValue));
+    chips.push({ key: 'sort', label: 'Sắp xếp: ' + getSortLabel(sortValue) });
   }
 
   return chips;
@@ -139,7 +152,9 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
   const [currentPage, setCurrentPage] = React.useState<number>(1);
   const [pageSize, setPageSize] = React.useState<number>(PAGE_SIZE_OPTIONS[0]);
   const [submittingAssetIds, setSubmittingAssetIds] = React.useState<Record<string, boolean>>({});
-  const listSectionRef = React.useRef<HTMLHeadingElement>(null);
+  const [buyNowRequest, setBuyNowRequest] = React.useState<IBuyNowRequest | undefined>(undefined);
+  const [isBuyingNow, setIsBuyingNow] = React.useState<boolean>(false);
+  const pageRef = React.useRef<HTMLDivElement>(null);
   const cartItems: ICartItem[] = props.cartItems;
 
   React.useEffect(() => {
@@ -152,9 +167,14 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
     };
   }, [searchInput]);
 
-  const conditions: string[] = React.useMemo(() => getUniqueValues(assets, 'condition'), [assets]);
-  const sites: string[] = React.useMemo(() => getUniqueValues(assets, 'site'), [assets]);
-  const addresses: string[] = React.useMemo(() => getUniqueValues(assets, 'address'), [assets]);
+  // Bộ lọc và số liệu chỉ tính trên tài sản mở cho người mua.
+  const buyerAssets: IAssetItem[] = React.useMemo(
+    () => assets.filter((asset: IAssetItem) => asset.isVisibleToBuyer),
+    [assets]
+  );
+  const conditions: string[] = React.useMemo(() => getUniqueValues(buyerAssets, 'condition'), [buyerAssets]);
+  const sites: string[] = React.useMemo(() => getUniqueValues(buyerAssets, 'site'), [buyerAssets]);
+  const addresses: string[] = React.useMemo(() => getUniqueValues(buyerAssets, 'address'), [buyerAssets]);
 
   const purchaseLimit: number = props.maxOrder ?? 5;
   const remainingLimit: number = Math.max(purchaseLimit - props.purchasedCount, 0);
@@ -162,6 +182,13 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
     () => cartItems.reduce((sum: number, item: ICartItem) => sum + item.quantity, 0),
     [cartItems]
   );
+  const cartQuantities: Record<string, number> = React.useMemo(() => {
+    const quantities: Record<string, number> = {};
+    cartItems.forEach((item: ICartItem): void => {
+      quantities[item.productCode] = item.quantity;
+    });
+    return quantities;
+  }, [cartItems]);
   const availableAssetCount: number = React.useMemo(
     () => assets.filter((asset: IAssetItem) => asset.isVisibleToBuyer && asset.quantity > 0).length,
     [assets]
@@ -229,7 +256,7 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
     return visibleAssets.slice(startIndex, startIndex + pageSize);
   }, [currentPage, pageSize, visibleAssets]);
 
-  const activeFilterChips: string[] = React.useMemo(
+  const activeFilterChips: IFilterChip[] = React.useMemo(
     () => getActiveFilterChips(filters, searchValue, sortValue),
     [filters, searchValue, sortValue]
   );
@@ -244,16 +271,15 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
     }
   }, [currentPage, totalPages]);
 
-  function scrollToAssetList(): void {
-    window.requestAnimationFrame((): void => {
-      scrollToElement(listSectionRef.current ?? undefined);
-    });
+  function scrollToTop(): void {
+    // Chờ trang mới hiển thị xong rồi mới cuộn.
+    window.requestAnimationFrame((): void => scrollToPageTop(pageRef.current ?? undefined));
   }
 
   function handlePageSizeChange(nextPageSize: number): void {
     setPageSize(nextPageSize);
     setCurrentPage(1);
-    scrollToAssetList();
+    scrollToTop();
   }
 
   function goToPreviousPage(): void {
@@ -262,7 +288,7 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
     }
 
     setCurrentPage(currentPage - 1);
-    scrollToAssetList();
+    scrollToTop();
   }
 
   function goToNextPage(): void {
@@ -271,7 +297,7 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
     }
 
     setCurrentPage(currentPage + 1);
-    scrollToAssetList();
+    scrollToTop();
   }
 
   const updateQuantityState = React.useCallback(
@@ -306,10 +332,13 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
 
       if (Number(nextValue) > maxAllowedForAsset) {
         nextValue = String(maxAllowedForAsset);
-        errorMessage = 'Bạn đã đăng ký vượt quá giới hạn mua còn lại.';
+
+        if (maxAllowedForAsset > 0) {
+          showToast('Bạn chỉ còn được mua tối đa ' + String(maxAllowedForAsset) + ' sản phẩm này.', 'warning');
+        }
       }
 
-      if (Number(nextValue) <= 0) {
+      if (parsedValue > 0 && Number(nextValue) <= 0) {
         errorMessage = 'Bạn đã đạt giới hạn mua tối đa.';
       }
 
@@ -322,7 +351,7 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
         [asset.id]: errorMessage
       }));
     },
-    [cartItems, cartQuantity, remainingLimit]
+    [cartItems, cartQuantity, remainingLimit, showToast]
   );
 
   const handleQuantityChange = React.useCallback(
@@ -343,6 +372,21 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
       ...prevState,
       [key]: value
     }));
+  }, []);
+
+  const handleRemoveFilterChip = React.useCallback((key: string) => {
+    if (key === 'search') {
+      setSearchInput('');
+      setSearchValue('');
+      return;
+    }
+
+    if (key === 'sort') {
+      setSortValue('latest');
+      return;
+    }
+
+    setFilters((prevState) => ({ ...prevState, [key]: '' }));
   }, []);
 
   const handleClearAllFilters = React.useCallback(() => {
@@ -371,9 +415,12 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
         return;
       }
 
-      const quantity: number = Number(quantityInputs[asset.id] || '0');
-      const hasError: boolean = !!quantityErrors[asset.id];
       const currentCartItem: ICartItem | undefined = cartItems.filter((item: ICartItem) => item.productCode === asset.assetCode)[0];
+      const quantityInput: string | undefined = quantityInputs[asset.id];
+      // Khớp giá trị mặc định hiển thị trên thẻ: chưa nhập thì lấy số lượng trong giỏ, hoặc 1.
+      const quantity: number =
+        quantityInput === undefined ? (currentCartItem ? currentCartItem.quantity : 1) : Number(quantityInput);
+      const hasError: boolean = !!quantityErrors[asset.id];
       const quantityOutsideCurrentItem: number = cartQuantity - (currentCartItem ? currentCartItem.quantity : 0);
       const nextCartQuantity: number = quantityOutsideCurrentItem + quantity;
 
@@ -407,11 +454,15 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
       })
         .then(() => props.onRefreshCart())
         .then(() => {
-          showToast('Thêm vào giỏ hàng thành công!', 'success');
-          setQuantityInputs((prevState) => ({
-            ...prevState,
-            [asset.id]: ''
-          }));
+          showToast(
+            (currentCartItem ? 'Đã cập nhật giỏ hàng: ' : 'Đã thêm vào giỏ hàng: ') + asset.assetName,
+            'success'
+          );
+          setQuantityInputs((prevState) => {
+            const nextState: Record<string, string> = { ...prevState };
+            delete nextState[asset.id];
+            return nextState;
+          });
           setQuantityErrors((prevState) => ({
             ...prevState,
             [asset.id]: ''
@@ -449,12 +500,123 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
     ]
   );
 
+  const handleRequestBuyNow = React.useCallback(
+    (asset: IAssetItem): void => {
+      const currentCartItem: ICartItem | undefined = cartItems.filter((item: ICartItem) => item.productCode === asset.assetCode)[0];
+      const quantityInput: string | undefined = quantityInputs[asset.id];
+      const quantity: number =
+        quantityInput === undefined ? (currentCartItem ? currentCartItem.quantity : 1) : Number(quantityInput);
+
+      if (!quantity || quantity < 1 || quantity > asset.quantity || quantity > remainingLimit) {
+        showToast('Vui lòng nhập số lượng hợp lệ.', 'error');
+        return;
+      }
+
+      setBuyNowRequest({ asset, quantity, isInCart: !!currentCartItem });
+    },
+    [cartItems, quantityInputs, remainingLimit, showToast]
+  );
+
+  function refreshAfterBuyNow(): void {
+    Promise.all([props.onAssetsRefresh(), props.onRefreshCart()]).catch((error: Error) => {
+      // eslint-disable-next-line no-console
+      console.error('Không thể làm mới dữ liệu sau khi mua ngay', error);
+    });
+  }
+
+  function handleConfirmBuyNow(): void {
+    if (!buyNowRequest || isBuyingNow) {
+      return;
+    }
+
+    const { asset, quantity, isInCart } = buyNowRequest;
+    setIsBuyingNow(true);
+
+    checkoutItems({
+      siteUrl: props.siteUrl,
+      spHttpClient: props.spHttpClient,
+      buyerName: displayName,
+      buyerEmail: props.userEmail,
+      items: [
+        {
+          productCode: asset.assetCode,
+          assetId: asset.id,
+          assetName: asset.assetName,
+          condition: asset.condition,
+          site: asset.site,
+          legalEntity: asset.legalEntity,
+          quantity,
+          unitPrice: asset.price,
+          lineTotal: quantity * asset.price,
+          imageUrl: asset.imageUrl,
+          barcode: asset.barcode,
+          maxQuantity: asset.quantity
+        }
+      ],
+      cartProductCodes: isInCart ? [asset.assetCode] : []
+    })
+      .then((order: IOrderDetail): void => {
+        setIsBuyingNow(false);
+        setBuyNowRequest(undefined);
+        showToast('Tạo đơn hàng thành công! Mã đơn: ' + order.orderCode, 'success');
+        refreshAfterBuyNow();
+        props.onPurchaseSuccess(order);
+      })
+      .catch((error: Error): void => {
+        // eslint-disable-next-line no-console
+        console.error('Không thể mua ngay', error);
+        setIsBuyingNow(false);
+        setBuyNowRequest(undefined);
+        refreshAfterBuyNow();
+
+        showToast(
+          isStockReservationError(error)
+            ? error.code === 'CONFLICT'
+              ? 'Sản phẩm vừa được người khác đăng ký. Vui lòng thử lại.'
+              : getStockReservationErrorMessage(error)
+            : 'Không thể tạo đơn mua. Vui lòng kiểm tra danh sách giao dịch trước khi thử lại.',
+          'error'
+        );
+      });
+  }
+
+  function handleCancelBuyNow(): void {
+    if (!isBuyingNow) {
+      setBuyNowRequest(undefined);
+    }
+  }
+
   return (
-    <div className={styles.page}>
-      <LoadingOverlay
-        visible={Object.keys(submittingAssetIds).some((k: string) => !!submittingAssetIds[k])}
-        message="Đang thêm vào giỏ hàng..."
-      />
+    <div className={styles.page} ref={pageRef}>
+      <LoadingOverlay visible={isBuyingNow} message="Đang tạo đơn hàng..." />
+      <ConfirmDialog
+        isOpen={!!buyNowRequest}
+        title="Xác nhận mua ngay"
+        titleId="buy-now-dialog-title"
+        isBlocking={isBuyingNow}
+        onDismiss={handleCancelBuyNow}
+        secondaryAction={{ label: 'Hủy', onClick: handleCancelBuyNow, disabled: isBuyingNow }}
+        primaryAction={{
+          label: 'Xác nhận mua',
+          loadingLabel: 'Đang tạo đơn...',
+          onClick: handleConfirmBuyNow,
+          disabled: isBuyingNow
+        }}
+      >
+        {buyNowRequest && (
+          <>
+            <DialogSection warning>Hàng đã xác nhận không thể hủy và đổi trả.</DialogSection>
+            <DialogSection>
+              {buyNowRequest.asset.assetName} × {buyNowRequest.quantity}. Tổng tiền:{' '}
+              <strong>{formatCurrency(buyNowRequest.quantity * buyNowRequest.asset.price)}</strong>
+            </DialogSection>
+            {buyNowRequest.isInCart && (
+              <DialogSection>Sản phẩm này sẽ được bỏ khỏi giỏ hàng sau khi tạo đơn.</DialogSection>
+            )}
+          </>
+        )}
+      </ConfirmDialog>
+
       <section className={styles.hero}>
         <div className={styles.heroContent}>
           <div className={styles.heroEyebrow}>Nền tảng thanh lý tài sản nội bộ</div>
@@ -468,9 +630,9 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
 
       <section className={styles.statsGrid}>
         <StatCard
-          label="Tài sản đang hiển thị"
+          label="Tài sản phù hợp bộ lọc"
           value={visibleAssets.length}
-          meta={`Tổng nguồn dữ liệu hiện có ${assets.length} tài sản`}
+          meta={`Trên tổng số ${buyerAssets.length} tài sản`}
         />
         <StatCard
           label="Giới hạn còn lại"
@@ -489,9 +651,10 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
         purchasedCount={props.purchasedCount}
         maxLimit={purchaseLimit}
         resultCount={visibleAssets.length}
-        totalCount={assets.length}
+        totalCount={buyerAssets.length}
         sortValue={sortValue}
         activeFilterChips={activeFilterChips}
+        onRemoveFilterChip={handleRemoveFilterChip}
         onFilterChange={handleFilterChange}
         onSearchChange={setSearchInput}
         onSortChange={(value: string) => setSortValue(value as TSortOption)}
@@ -501,7 +664,7 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
       <section className={styles.contentArea}>
         <div className={styles.sectionHeader}>
           <div>
-            <h2 ref={listSectionRef} className={styles.sectionTitle}>Danh sách tài sản</h2>
+            <h2 className={styles.sectionTitle}>Danh sách tài sản</h2>
           </div>
 
           <div className={styles.sectionHeaderMeta}>
@@ -537,10 +700,13 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
             ))}
           </div>
         ) : assetLoadError ? (
-          <div className={styles.loadingState}>{assetLoadError}</div>
+          <EmptyState title={assetLoadError} actionLabel="Thử lại" onAction={props.onRetryLoadAssets} />
         ) : (
           <AssetGrid
             assets={paginatedAssets}
+            hasAnyAsset={buyerAssets.length > 0}
+            cartQuantities={cartQuantities}
+            onClearFilters={handleClearAllFilters}
             quantityInputs={quantityInputs}
             errors={quantityErrors}
             remainingLimit={remainingLimit}
@@ -548,6 +714,7 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
             isStopSellingEnabled={props.isStopSellingEnabled || !!props.isUserBlacklisted}
             onQuantityChange={handleQuantityChange}
             onAddToCart={handleAddToCart}
+            onBuyNow={handleRequestBuyNow}
           />
         )}
 

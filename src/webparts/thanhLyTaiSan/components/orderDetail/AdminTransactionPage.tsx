@@ -2,6 +2,7 @@ import * as React from 'react';
 import { IconButton } from '@fluentui/react';
 import type { IOrderDetail } from './types';
 import { formatCurrency, formatDate } from './utils/format';
+import { getOrderQuantity } from './utils/orderQuantity';
 import { scrollToElement } from '../utils/scrollToElement';
 import {
   AppButton,
@@ -157,7 +158,10 @@ export function AdminTransactionPage(props: IAdminTransactionPageProps): React.R
     const normalizedSearch: string = normalizeValue(searchValue);
 
     return props.orders.filter((order: IOrderDetail) => {
-      const matchesCode: boolean = !normalizedSearch || normalizeValue(order.orderCode).indexOf(normalizedSearch) >= 0;
+      const matchesCode: boolean = !normalizedSearch || 
+        [order.orderCode, order.buyerName, order.buyerEmail || ''].some(
+          (value: string): boolean => normalizeValue(value).indexOf(normalizedSearch) >= 0
+        );
       const matchesPayment: boolean = !paymentFilter || order.paymentStatus === paymentFilter;
       const matchesHandover: boolean = !handoverFilter || order.handoverStatus === handoverFilter;
 
@@ -210,6 +214,10 @@ export function AdminTransactionPage(props: IAdminTransactionPageProps): React.R
     setCurrentPage(currentPage + 1);
     scrollToAdminList();
   }
+
+  const deleteTargetOrder: IOrderDetail | undefined = props.orders.filter(
+    (order: IOrderDetail): boolean => order.orderId === deleteTargetOrderId
+  )[0];
 
   const selectedOrderIdSet: Set<string> = React.useMemo(() => {
     return new Set<string>(selectedOrderIds);
@@ -389,6 +397,11 @@ export function AdminTransactionPage(props: IAdminTransactionPageProps): React.R
         render: (order: IOrderDetail) => formatDate(order.purchaseDate)
       },
       {
+        key: 'quantity',
+        header: 'Số lượng',
+        render: (order: IOrderDetail) => getOrderQuantity(order)
+      },
+      {
         key: 'totalAmount',
         header: 'Tổng tiền',
         render: (order: IOrderDetail) => formatCurrency(order.totalAmount)
@@ -550,6 +563,10 @@ export function AdminTransactionPage(props: IAdminTransactionPageProps): React.R
                   <strong>{formatDate(order.purchaseDate)}</strong>
                 </div>
                 <div className={styles.mobileRow}>
+                  <span className={styles.mobileLabel}>Số lượng</span>
+                  <strong>{getOrderQuantity(order)}</strong>
+                </div>
+                <div className={styles.mobileRow}>
                   <span className={styles.mobileLabel}>Tổng tiền</span>
                   <strong>{formatCurrency(order.totalAmount)}</strong>
                 </div>
@@ -602,7 +619,7 @@ export function AdminTransactionPage(props: IAdminTransactionPageProps): React.R
         }}
         primaryAction={{
           label: 'Chỉ xác nhận đơn hợp lệ',
-          loadingLabel: 'Đang xử lý...',
+          loadingLabel: props.isProcessing ? 'Đang xử lý...' : undefined,
           onClick: handleBulkConfirm,
           disabled: !bulkDialogState?.validOrderIds.length || !!props.isProcessing
         }}
@@ -643,7 +660,14 @@ export function AdminTransactionPage(props: IAdminTransactionPageProps): React.R
           disabled: !!props.isProcessing
         }}
       >
-        Bạn có chắc chắn muốn xóa đơn hàng này không? Chỉ có thể xóa đơn chưa được xác nhận thanh toán.
+        {deleteTargetOrder && (
+          <DialogSection>
+            Đơn <strong>{deleteTargetOrder.orderCode}</strong> của <strong>{deleteTargetOrder.buyerName}</strong>,{' '}
+            {deleteTargetOrder.items.length} loại tài sản, tổng tiền{' '}
+            <strong>{formatCurrency(deleteTargetOrder.totalAmount)}</strong>.
+          </DialogSection>
+        )}
+        <DialogSection warning>Đơn sẽ bị xóa và tồn kho được hoàn lại.</DialogSection>
       </ConfirmDialog>
 
       {isExportDialogOpen && (

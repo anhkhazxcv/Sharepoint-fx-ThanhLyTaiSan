@@ -9,6 +9,7 @@ export interface IAssetItem {
   quantity: number;
   unitOfMeasure: string;
   price: number;
+  priceBefore: number;
   imageUrl: string;
   barcode: string;
   inServiceDate: string;

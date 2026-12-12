@@ -1,9 +1,15 @@
 import * as React from 'react';
+import { FiX } from 'react-icons/fi';
 import { AppButton } from './common';
 import { PurchaseLimitBadge } from './PurchaseLimitBadge';
 import { SearchBox } from './SearchBox';
 import type { IAssetFilters } from './types';
 import styles from './FilterBar.module.scss';
+
+export interface IFilterChip {
+  key: string;
+  label: string;
+}
 
 export interface IFilterBarProps {
   filters: IAssetFilters;
@@ -16,7 +22,8 @@ export interface IFilterBarProps {
   resultCount: number;
   totalCount: number;
   sortValue: string;
-  activeFilterChips: string[];
+  activeFilterChips: IFilterChip[];
+  onRemoveFilterChip: (key: string) => void;
   onFilterChange: (key: keyof IAssetFilters, value: string) => void;
   onSearchChange: (value: string) => void;
   onSortChange: (value: string) => void;
@@ -143,10 +150,17 @@ export function FilterBar(props: IFilterBarProps): React.ReactElement {
 
       {!!activeFilterChips.length && (
         <div className={styles.chipRow}>
-          {activeFilterChips.map((chip: string) => (
-            <span key={chip} className={styles.filterChip}>
-              {chip}
-            </span>
+          {activeFilterChips.map((chip: IFilterChip) => (
+            <button
+              key={chip.key}
+              type="button"
+              className={styles.filterChip}
+              aria-label={'Bỏ lọc ' + chip.label}
+              onClick={(): void => props.onRemoveFilterChip(chip.key)}
+            >
+              {chip.label}
+              <FiX size={14} aria-hidden="true" />
+            </button>
           ))}
         </div>
       )}

@@ -56,6 +56,19 @@ export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): Rea
     }
   }, [props.isOpen]);
 
+  // Chỉ báo hoàn tất khi đóng: trang cha ẩn dialog lúc tải lại dữ liệu nên sẽ mất màn hình kết quả.
+  function handleClose(): void {
+    if (step === 'importing') {
+      return;
+    }
+
+    props.onClose();
+
+    if (step === 'result' && importResult) {
+      props.onCompleted(importResult);
+    }
+  }
+
   function openFilePicker(): void {
     if (fileInputRef.current) {
       fileInputRef.current.click();
@@ -123,7 +136,6 @@ export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): Rea
       showToast(buildImportToastMessage(result), 'error');
       setImportResult(result);
       setStep('result');
-      props.onCompleted(result);
     } catch (error: unknown) {
       const message: string = error instanceof Error ? error.message : 'Import thất bại.';
       showToast(message, 'error');
@@ -219,13 +231,13 @@ export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): Rea
         isOpen={props.isOpen}
         title={isResultStep ? 'Kết quả import' : 'Import sản phẩm'}
         isBlocking={isBlocking}
-        onDismiss={props.onClose}
+        onDismiss={handleClose}
         secondaryAction={
           isResultStep || step === 'pickFile'
             ? undefined
             : {
                 label: 'Hủy',
-                onClick: props.onClose,
+                onClick: handleClose,
                 disabled: isBlocking
               }
         }
@@ -247,7 +259,7 @@ export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): Rea
             : {
                 label: isResultStep ? 'Đóng' : 'Đang import...',
                 loadingLabel: 'Đang import...',
-                onClick: props.onClose,
+                onClick: handleClose,
                 disabled: isBlocking
               }
         }

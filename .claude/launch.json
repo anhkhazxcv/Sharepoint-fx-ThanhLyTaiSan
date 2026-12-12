@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "spfx",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["node_modules/gulp/bin/gulp.js", "serve", "--nobrowser"],
+      "port": 4321,
+      "url": "https://localhost:4321"
+    }
+  ]
+}

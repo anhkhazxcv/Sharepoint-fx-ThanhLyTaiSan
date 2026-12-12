@@ -168,6 +168,26 @@
   color: $mag-text-accent;
 }
 
+.selectAll {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.stockWarning,
+.itemInfo .stockWarning {
+  color: $mag-status-error-text;
+  font-size: $mag-font-label;
+  font-weight: $mag-weight-semibold;
+}
+
+.summaryHint {
+  color: $mag-text-muted;
+  font-size: $mag-font-label;
+}
+
 .checkoutButton {
   width: 100%;
 }

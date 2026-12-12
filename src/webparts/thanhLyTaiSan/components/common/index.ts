@@ -4,6 +4,12 @@ export type { IAppButtonProps, TAppButtonVariant } from './AppButton';
 export { ConfirmDialog } from './ConfirmDialog';
 export type { IConfirmDialogProps, IConfirmDialogAction } from './ConfirmDialog';
 
+export { CopyButton } from './CopyButton';
+export type { ICopyButtonProps } from './CopyButton';
+
+export { DataGate, LoadingState } from './DataGate';
+export type { IDataGateProps } from './DataGate';
+
 export { PageHeader } from './PageHeader';
 export type { IPageHeaderProps } from './PageHeader';
 

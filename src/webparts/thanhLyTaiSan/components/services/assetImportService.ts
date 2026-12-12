@@ -8,6 +8,7 @@ import {
   type IAssetImportPlan,
   type IAssetImportRow
 } from './assetImportUtils';
+import { createOperationId, writeAuditLog, type IAuditLogEntry } from './auditLogService';
 import { executeImportBatches } from './sharePointBatchUtils';
 
 export interface IAssetImportResult {
@@ -110,6 +111,24 @@ export async function importAssetsFromExcel(options: IAssetImportOptions): Promi
     plan.operations,
     options.onProgress
   );
+  const operationId: string = createOperationId();
+
+  // Import ghi đè tồn kho: ghi lại số mới làm mốc đối chiếu.
+  writeAuditLog(
+    options.siteUrl,
+    options.spHttpClient,
+    plan.operations.map(
+      (operation: IAssetImportOperation, index: number): IAuditLogEntry => ({
+        operationId,
+        action: 'Import Excel',
+        result: batchResult.operationSuccess[index] ? 'Thành công' : 'Thất bại',
+        productCode: operation.productCode,
+        stockAfter: Number(operation.payload.Stock),
+        detail: operation.type === 'insert' ? 'Thêm mới' : 'Cập nhật, ghi đè tồn kho'
+      })
+    )
+  );
+
   const resultCounts = countImportResults(plan.operations, batchResult.operationSuccess);
 
   return {

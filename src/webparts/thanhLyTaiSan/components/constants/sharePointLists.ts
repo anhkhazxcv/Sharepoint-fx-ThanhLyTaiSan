@@ -5,5 +5,6 @@ export const LST_GIO_HANG: string = 'lstGioHang';
 export const LST_CHI_TIET_GIO_HANG: string = 'lstChiTietGioHang';
 export const LST_THONG_TIN_NGAN_HANG: string = 'lstThongTinNganHang';
 export const LST_CONFIG: string = 'lstConfig';
+export const LST_LOG: string = 'lstLog';
 export const LST_ROLE: string = 'Role';
 export const IMAGE_LIBRARY_TITLE: string = 'TaiSanImage';

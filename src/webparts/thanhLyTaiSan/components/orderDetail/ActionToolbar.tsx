@@ -11,6 +11,7 @@ export interface IActionToolbarProps {
   isProcessing?: boolean;
   onConfirmPayment: () => void;
   onConfirmHandover: () => void;
+  onEditOrder?: () => void;
 }
 
 export function ActionToolbar(props: IActionToolbarProps): React.ReactElement {
@@ -23,6 +24,11 @@ export function ActionToolbar(props: IActionToolbarProps): React.ReactElement {
       {isPaymentStep && (
         <AppButton variant="secondary" onClick={props.onConfirmPayment} disabled={!!props.isProcessing}>
           {props.isProcessing ? 'Đang xử lý...' : 'Xác nhận thanh toán'}
+        </AppButton>
+      )}
+      {isPaymentStep && props.onEditOrder && (
+        <AppButton variant="ghost" onClick={props.onEditOrder} disabled={!!props.isProcessing}>
+          Sửa đơn
         </AppButton>
       )}
       {canShowHandoverButton && (

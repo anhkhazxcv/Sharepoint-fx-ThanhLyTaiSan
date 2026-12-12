@@ -4,13 +4,16 @@ import type { SPHttpClient } from '@microsoft/sp-http';
 import { AssetLiquidationPage } from './AssetLiquidationPage';
 import { WaitingLiquidationPage } from './WaitingLiquidationPage';
 import { LoadingOverlay } from './LoadingOverlay';
-import { AppButton, ConfirmDialog, NoticeBanner } from './common';
+import { AppButton, ConfirmDialog, DataGate, LoadingState, NoticeBanner } from './common';
 import type { IOrderDetail } from './orderDetail/types';
+import type { IOrderLineChange } from './services/orderEditService';
+import type { ICartItem } from './types';
 import styles from './OrderWorkspace.module.scss';
 import {
   handleConfirmBulkHandover as runConfirmBulkHandover,
   handleConfirmBulkPayment as runConfirmBulkPayment,
   handleDeleteOrder,
+  handleEditOrder as runEditOrder,
   type IOrderActionsContext
 } from './workspace/orderActions';
 import { ROUTE_PATHS } from './workspace/routePaths';
@@ -31,6 +34,11 @@ const AdminTransactionPage = React.lazy(async () => {
 const AdminAssetMonitorPage = React.lazy(async () => {
   const module = await import(/* webpackChunkName: 'admin-asset-monitor-page' */ './orderDetail/AdminAssetMonitorPage');
   return { default: module.AdminAssetMonitorPage };
+});
+
+const AdminAuditLogPage = React.lazy(async () => {
+  const module = await import(/* webpackChunkName: 'admin-audit-log-page' */ './orderDetail/AdminAuditLogPage');
+  return { default: module.AdminAuditLogPage };
 });
 
 const OrderDetailPage = React.lazy(async () => {
@@ -70,8 +78,12 @@ interface IOrderDetailRouteProps {
   isAdmin: boolean;
   isActionProcessing: boolean;
   fallbackPath: string;
+  isLoading: boolean;
+  loadError: string;
+  onRetry: () => void;
   onConfirmPayment: (orderId: string) => void;
   onConfirmHandover: (orderId: string) => void;
+  onEditOrder?: (orderId: string, changes: IOrderLineChange[]) => void;
 }
 
 function OrderDetailRoute(props: IOrderDetailRouteProps): React.ReactElement {
@@ -81,6 +93,20 @@ function OrderDetailRoute(props: IOrderDetailRouteProps): React.ReactElement {
     (order: IOrderDetail) => order.orderId === params.orderId
   )[0];
 
+  if (!orderDetail && (props.isLoading || props.loadError)) {
+    return (
+      <DataGate
+        isLoading={props.isLoading}
+        errorMessage={props.loadError}
+        hasData={false}
+        loadingMessage="Đang tải đơn hàng..."
+        onRetry={props.onRetry}
+      >
+        {undefined}
+      </DataGate>
+    );
+  }
+
   if (!orderDetail) {
     return <Navigate to={props.fallbackPath} replace />;
   }
@@ -89,9 +115,11 @@ function OrderDetailRoute(props: IOrderDetailRouteProps): React.ReactElement {
     <OrderDetailPage
       orderDetail={orderDetail}
       isAdmin={props.isAdmin}
+      isAdminView={props.fallbackPath === ROUTE_PATHS.admin}
       isActionProcessing={props.isActionProcessing}
       onConfirmPayment={props.onConfirmPayment}
       onConfirmHandover={props.onConfirmHandover}
+      onEditOrder={props.onEditOrder}
       onBack={(): void => {
         navigate(props.fallbackPath);
       }}
@@ -126,6 +154,10 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
     [navigate]
   );
 
+  const openRegister = React.useCallback((): void => {
+    navigate(ROUTE_PATHS.register);
+  }, [navigate]);
+
   const catalogContextValue = React.useMemo(
     () => ({
       assets: workspace.assets,
@@ -151,6 +183,7 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
       setTransactionRecords: workspace.setTransactionRecords,
       setAdminTransactionRecords: workspace.setAdminTransactionRecords,
       setAssets: workspace.setAssets,
+      reloadAdminOrders: workspace.reloadAdminOrders,
       navigateToAdminOrderList: (): void => {
         navigate(ROUTE_PATHS.admin);
       },
@@ -172,6 +205,7 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
       workspace.setTransactionRecords,
       workspace.setAdminTransactionRecords,
       workspace.setAssets,
+      workspace.reloadAdminOrders,
       workspace.setAdminActionLoading,
       workspace.showToast
     ]
@@ -211,6 +245,19 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
     },
     [handleConfirmBulkHandover]
   );
+
+  const handleEditOrder = React.useCallback(
+    (orderId: string, changes: IOrderLineChange[]): void => {
+      runEditOrder(orderActionsContext, orderId, changes).then((): undefined => undefined, (): undefined => undefined);
+    },
+    [orderActionsContext]
+  );
+
+  const cartCount: number = workspace.cartItems.reduce((sum: number, item: ICartItem) => sum + item.quantity, 0);
+
+  if (!workspace.canAccessWorkspace && !workspace.hasCheckedStartOrder) {
+    return <LoadingState message="Đang kiểm tra phiên thanh lý..." />;
+  }
 
   if (!workspace.canAccessWorkspace) {
     return (
@@ -271,13 +318,16 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
             ? 'Đang xác nhận thanh toán...'
             : workspace.adminActionLoading === 'handover'
               ? 'Đang xác nhận bàn giao...'
-              : 'Đang xóa đơn hàng...'
+              : workspace.adminActionLoading === 'edit'
+                ? 'Đang sửa đơn hàng...'
+                : 'Đang xóa đơn hàng...'
         }
       />
       <div className={styles.layout}>
         <WorkspaceSidebar
           isSidebarCollapsed={workspace.isSidebarCollapsed}
           hasAdminRole={workspace.hasAdminRole}
+          cartCount={cartCount}
           ordersCount={workspace.orders.length}
           adminOrdersCount={workspace.adminOrders.length}
           userDisplayName={props.userDisplayName}
@@ -309,6 +359,9 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
                     assetLoadError={workspace.assetLoadError}
                     cartItems={workspace.cartItems}
                     onRefreshCart={workspace.refreshCart}
+                    onAssetsRefresh={workspace.refreshAssets}
+                    onRetryLoadAssets={workspace.reloadCatalog}
+                    onPurchaseSuccess={workspace.handlePurchaseSuccess}
                   />
                 }
               />
@@ -324,7 +377,10 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
                     maxOrder={workspace.maxOrder}
                     isUserBlacklisted={workspace.isUserBlacklisted}
                     assets={workspace.assets}
-                    isLoadingAssets={workspace.isLoadingAssets}
+                    isLoading={workspace.isLoadingAssets || workspace.isLoadingCart}
+                    loadError={workspace.assetLoadError || workspace.cartLoadError}
+                    onRetryLoad={workspace.reloadCatalog}
+                    onBrowseAssets={openRegister}
                     cartItems={workspace.cartItems}
                     onRefreshCart={workspace.refreshCart}
                     onAssetsRefresh={workspace.refreshAssets}
@@ -334,7 +390,21 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
               />
               <Route
                 path={ROUTE_PATHS.orders}
-                element={<OrderListPage orders={workspace.orders} onOpenOrder={openBuyerOrder} />}
+                element={
+                  <DataGate
+                    isLoading={workspace.isLoadingOrders}
+                    errorMessage={workspace.orderLoadError}
+                    hasData={workspace.orders.length > 0}
+                    loadingMessage="Đang tải đơn hàng..."
+                    onRetry={workspace.reloadOrders}
+                  >
+                    <OrderListPage
+                      orders={workspace.orders}
+                      onOpenOrder={openBuyerOrder}
+                      onBrowseAssets={openRegister}
+                    />
+                  </DataGate>
+                }
               />
               <Route
                 path={ROUTE_PATHS.orderDetailPattern}
@@ -344,6 +414,9 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
                     isAdmin={workspace.hasAdminRole}
                     isActionProcessing={workspace.adminActionLoading !== undefined}
                     fallbackPath={ROUTE_PATHS.orders}
+                    isLoading={workspace.isLoadingOrders}
+                    loadError={workspace.orderLoadError}
+                    onRetry={workspace.reloadOrders}
                     onConfirmPayment={handleConfirmPayment}
                     onConfirmHandover={handleConfirmHandover}
                   />
@@ -353,14 +426,30 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
                 path={ROUTE_PATHS.adminAssets}
                 element={
                   <RequireAdmin hasAdminRole={workspace.hasAdminRole} isChecked={workspace.isAdminRoleChecked}>
-                    <AdminAssetMonitorPage
-                      siteUrl={props.siteUrl}
-                      spHttpClient={props.spHttpClient}
-                      assets={workspace.assets}
-                      transactions={workspace.adminTransactionRecords}
-                      onOpenOrder={openAdminOrder}
-                      onAssetsRefresh={workspace.refreshAssets}
-                    />
+                    <DataGate
+                      isLoading={workspace.isLoadingAssets}
+                      errorMessage={workspace.assetLoadError}
+                      hasData={workspace.assets.length > 0}
+                      loadingMessage="Đang tải tài sản..."
+                      onRetry={workspace.reloadCatalog}
+                    >
+                      <DataGate
+                        isLoading={workspace.isLoadingAdminOrders}
+                        errorMessage={workspace.adminOrderLoadError}
+                        hasData={workspace.adminOrders.length > 0 || !!workspace.adminOrderLoadError}
+                        loadingMessage="Đang tải giao dịch..."
+                        onRetry={workspace.reloadAdminOrders}
+                      >
+                        <AdminAssetMonitorPage
+                          siteUrl={props.siteUrl}
+                          spHttpClient={props.spHttpClient}
+                          assets={workspace.assets}
+                          transactions={workspace.adminTransactionRecords}
+                          onOpenOrder={openAdminOrder}
+                          onAssetsRefresh={workspace.refreshAssets}
+                        />
+                      </DataGate>
+                    </DataGate>
                   </RequireAdmin>
                 }
               />
@@ -368,14 +457,30 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
                 path={ROUTE_PATHS.admin}
                 element={
                   <RequireAdmin hasAdminRole={workspace.hasAdminRole} isChecked={workspace.isAdminRoleChecked}>
-                    <AdminTransactionPage
-                      orders={workspace.adminOrders}
-                      onOpenOrder={openAdminOrder}
-                      onConfirmBulkPayment={handleConfirmBulkPayment}
-                      onConfirmBulkHandover={handleConfirmBulkHandover}
-                      onDeleteOrder={handleDeleteOrderCallback}
-                      isProcessing={workspace.adminActionLoading !== undefined}
-                    />
+                    <DataGate
+                      isLoading={workspace.isLoadingAdminOrders}
+                      errorMessage={workspace.adminOrderLoadError}
+                      hasData={workspace.adminOrders.length > 0}
+                      loadingMessage="Đang tải giao dịch..."
+                      onRetry={workspace.reloadAdminOrders}
+                    >
+                      <AdminTransactionPage
+                        orders={workspace.adminOrders}
+                        onOpenOrder={openAdminOrder}
+                        onConfirmBulkPayment={handleConfirmBulkPayment}
+                        onConfirmBulkHandover={handleConfirmBulkHandover}
+                        onDeleteOrder={handleDeleteOrderCallback}
+                        isProcessing={workspace.adminActionLoading !== undefined}
+                      />
+                    </DataGate>
+                  </RequireAdmin>
+                }
+              />
+              <Route
+                path={ROUTE_PATHS.adminAuditLog}
+                element={
+                  <RequireAdmin hasAdminRole={workspace.hasAdminRole} isChecked={workspace.isAdminRoleChecked}>
+                    <AdminAuditLogPage siteUrl={props.siteUrl} spHttpClient={props.spHttpClient} />
                   </RequireAdmin>
                 }
               />
@@ -388,8 +493,12 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
                       isAdmin={workspace.hasAdminRole}
                       isActionProcessing={workspace.adminActionLoading !== undefined}
                       fallbackPath={ROUTE_PATHS.admin}
+                      isLoading={workspace.isLoadingAdminOrders}
+                      loadError={workspace.adminOrderLoadError}
+                      onRetry={workspace.reloadAdminOrders}
                       onConfirmPayment={handleConfirmPayment}
                       onConfirmHandover={handleConfirmHandover}
+                      onEditOrder={handleEditOrder}
                     />
                   </RequireAdmin>
                 }

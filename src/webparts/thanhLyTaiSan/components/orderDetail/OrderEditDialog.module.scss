@@ -1,0 +1,98 @@
+@import '../../styles/liquidation-theme';
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 34vh;
+  margin: 14px 0;
+  overflow-y: auto;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid $mag-border-default;
+  border-radius: $mag-radius-md;
+  background: $mag-surface-card;
+}
+
+.info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: $mag-text-body;
+  font-size: $mag-font-sm;
+  overflow-wrap: anywhere;
+
+  span {
+    color: $mag-text-muted;
+    font-size: $mag-font-meta;
+  }
+}
+
+.removed .info {
+  opacity: 0.55;
+
+  strong {
+    text-decoration: line-through;
+  }
+}
+
+.quantity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: $mag-text-muted;
+  font-size: $mag-font-sm;
+  white-space: nowrap;
+
+  input {
+    width: 64px;
+    height: 36px;
+    padding: 0 8px;
+    border: 1px solid $mag-border-input;
+    border-radius: $mag-radius-sm;
+    box-sizing: border-box;
+
+    &[aria-invalid='true'] {
+      border-color: $mag-status-error-text;
+    }
+  }
+}
+
+.error {
+  margin: 0 0 12px;
+  color: $mag-status-error-text;
+  font-size: $mag-font-sm;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: $mag-text-body;
+
+  del {
+    color: $mag-text-muted;
+  }
+
+  strong {
+    color: $mag-text-title;
+  }
+}
+
+@media (max-width: 480px) {
+  .row {
+    flex-wrap: wrap;
+  }
+
+  .info {
+    flex-basis: 100%;
+  }
+}

@@ -5,9 +5,10 @@ import type { IOrderDetail } from '../orderDetail/types';
 import type { IAssetItem, ICartItem } from '../types';
 import { getAssetsFromSharePoint } from '../services/assetCatalogService';
 import { getAllBankInfoByLegalEntity, getBankInfoFromSharePoint, type IBankInfoRecord } from '../services/bankInfoService';
-import { getMaxOrderConfig, getStartOrderConfig, getStopSellingConfig, isUserBlacklisted as checkUserBlacklisted, updateStartOrderConfig } from '../services/configService';
+import { getMaxOrderConfig, getStartOrderConfig, invalidateConfigCache, getStopSellingConfig, isUserBlacklisted as checkUserBlacklisted, updateStartOrderConfig } from '../services/configService';
 import { isUserAdmin } from '../services/roleService';
 import { getCartItemsByUser, type ICartLineRecord } from '../services/cartService';
+import { sendOrderEmail } from '../services/emailService';
 import { mapCartRecordsToItems } from '../mappers/cartItemMapper';
 import {
   getAllTransactions,
@@ -49,6 +50,7 @@ export interface IWorkspaceDataProps {
   userEmail: string;
   spHttpClient: SPHttpClient;
   siteUrl: string;
+  powerAutomateEmailUrl?: string;
 }
 
 export function useWorkspaceData(props: IWorkspaceDataProps): {
@@ -65,6 +67,15 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
   isLoadingAssets: boolean;
   assetLoadError: string;
   refreshAssets: () => Promise<IAssetItem[]>;
+  reloadCatalog: () => void;
+  isLoadingCart: boolean;
+  cartLoadError: string;
+  isLoadingOrders: boolean;
+  orderLoadError: string;
+  reloadOrders: () => void;
+  isLoadingAdminOrders: boolean;
+  adminOrderLoadError: string;
+  reloadAdminOrders: () => void;
   cartItems: ICartItem[];
   refreshCart: () => Promise<ICartItem[]>;
   bankInfoMap: Record<string, IBankInfoRecord>;
@@ -78,6 +89,7 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
   setAdminActionLoading: React.Dispatch<React.SetStateAction<TAdminActionLoading>>;
   isStartOrderEnabled: boolean;
   isCheckingStartOrder: boolean;
+  hasCheckedStartOrder: boolean;
   isOpeningSession: boolean;
   isOpenSessionDialogVisible: boolean;
   startOrderError: string;
@@ -112,6 +124,14 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
   const [cartLineRecords, setCartLineRecords] = React.useState<ICartLineRecord[]>([]);
   const [isLoadingAssets, setIsLoadingAssets] = React.useState<boolean>(true);
   const [assetLoadError, setAssetLoadError] = React.useState<string>('');
+  const [assetReloadKey, setAssetReloadKey] = React.useState<number>(0);
+  const [isLoadingCart, setIsLoadingCart] = React.useState<boolean>(true);
+  const [cartLoadError, setCartLoadError] = React.useState<string>('');
+  const [cartReloadKey, setCartReloadKey] = React.useState<number>(0);
+  const [isLoadingOrders, setIsLoadingOrders] = React.useState<boolean>(true);
+  const [orderLoadError, setOrderLoadError] = React.useState<string>('');
+  const [isLoadingAdminOrders, setIsLoadingAdminOrders] = React.useState<boolean>(true);
+  const [adminOrderLoadError, setAdminOrderLoadError] = React.useState<string>('');
   const [bankInfoMap, setBankInfoMap] = React.useState<Record<string, IBankInfoRecord>>({});
   const [hasAdminRole, setHasAdminRole] = React.useState<boolean>(false);
   const [maxOrder, setMaxOrder] = React.useState<number>(10);
@@ -121,6 +141,7 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
   const [adminActionLoading, setAdminActionLoading] = React.useState<TAdminActionLoading>(undefined);
   const [isStartOrderEnabled, setIsStartOrderEnabled] = React.useState<boolean>(false);
   const [isCheckingStartOrder, setIsCheckingStartOrder] = React.useState<boolean>(true);
+  const [hasCheckedStartOrder, setHasCheckedStartOrder] = React.useState<boolean>(false);
   const [isOpeningSession, setIsOpeningSession] = React.useState<boolean>(false);
   const [isOpenSessionDialogVisible, setIsOpenSessionDialogVisible] = React.useState<boolean>(false);
   const [startOrderError, setStartOrderError] = React.useState<string>('');
@@ -204,7 +225,17 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
     return () => {
       isMounted = false;
     };
-  }, [canAccessWorkspace, refreshAssets]);
+  }, [assetReloadKey, canAccessWorkspace, refreshAssets]);
+
+  const reloadCatalog = React.useCallback((): void => {
+    if (assetLoadError) {
+      // Tải lại tài sản xong sẽ kéo theo tải lại giỏ hàng.
+      setAssetReloadKey((prevKey: number): number => prevKey + 1);
+      return;
+    }
+
+    setCartReloadKey((prevKey: number): number => prevKey + 1);
+  }, [assetLoadError]);
 
   React.useEffect(() => {
     if (!canAccessWorkspace || isLoadingAssets) {
@@ -214,15 +245,38 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
       return;
     }
 
+    setIsLoadingCart(true);
+    setCartLoadError('');
+
     getCartItemsByUser(props.siteUrl, props.spHttpClient, props.userEmail)
       .then((records: ICartLineRecord[]): void => {
         setCartLineRecords(records);
+        setIsLoadingCart(false);
       })
       .catch((error: Error): void => {
         // eslint-disable-next-line no-console
         console.error('Không thể tải giỏ hàng từ SharePoint', error);
+        setCartLoadError('Không tải được giỏ hàng.');
+        setIsLoadingCart(false);
       });
-  }, [canAccessWorkspace, isLoadingAssets, props.siteUrl, props.spHttpClient, props.userEmail]);
+  }, [canAccessWorkspace, cartReloadKey, isLoadingAssets, props.siteUrl, props.spHttpClient, props.userEmail]);
+
+  const reloadOrders = React.useCallback((): void => {
+    setIsLoadingOrders(true);
+    setOrderLoadError('');
+
+    getTransactionsByUser(props.siteUrl, props.spHttpClient, props.userEmail)
+      .then((records: IUserTransactionRecord[]): void => {
+        setTransactionRecords(records);
+        setIsLoadingOrders(false);
+      })
+      .catch((error: Error): void => {
+        // eslint-disable-next-line no-console
+        console.error('Không thể tải lịch sử giao dịch của người dùng', error);
+        setOrderLoadError('Không tải được danh sách đơn hàng.');
+        setIsLoadingOrders(false);
+      });
+  }, [props.siteUrl, props.spHttpClient, props.userEmail]);
 
   React.useEffect(() => {
     if (!canAccessWorkspace) {
@@ -230,15 +284,8 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
       return;
     }
 
-    getTransactionsByUser(props.siteUrl, props.spHttpClient, props.userEmail)
-      .then((records: IUserTransactionRecord[]): void => {
-        setTransactionRecords(records);
-      })
-      .catch((error: Error): void => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể tải lịch sử giao dịch của người dùng', error);
-      });
-  }, [canAccessWorkspace, props.siteUrl, props.spHttpClient, props.userEmail]);
+    reloadOrders();
+  }, [canAccessWorkspace, reloadOrders]);
 
   React.useEffect(() => {
     isUserAdmin(props.siteUrl, props.spHttpClient, props.userEmail)
@@ -254,6 +301,23 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
       });
   }, [props.siteUrl, props.spHttpClient, props.userEmail]);
 
+  const reloadAdminOrders = React.useCallback((): void => {
+    setIsLoadingAdminOrders(true);
+    setAdminOrderLoadError('');
+
+    getAllTransactions(props.siteUrl, props.spHttpClient)
+      .then((records: IUserTransactionRecord[]): void => {
+        setAdminTransactionRecords(records);
+        setIsLoadingAdminOrders(false);
+      })
+      .catch((error: Error): void => {
+        // eslint-disable-next-line no-console
+        console.error('Không thể tải danh sách giao dịch admin', error);
+        setAdminOrderLoadError('Không tải được danh sách giao dịch.');
+        setIsLoadingAdminOrders(false);
+      });
+  }, [props.siteUrl, props.spHttpClient]);
+
   React.useEffect(() => {
     if (!canAccessWorkspace || !hasAdminRole) {
       setAdminTransactionRecords([]);
@@ -264,15 +328,8 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
       return;
     }
 
-    getAllTransactions(props.siteUrl, props.spHttpClient)
-      .then((records: IUserTransactionRecord[]): void => {
-        setAdminTransactionRecords(records);
-      })
-      .catch((error: Error): void => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể tải danh sách giao dịch admin', error);
-      });
-  }, [activeTab, canAccessWorkspace, hasAdminRole, props.siteUrl, props.spHttpClient]);
+    reloadAdminOrders();
+  }, [activeTab, canAccessWorkspace, hasAdminRole, reloadAdminOrders]);
 
   React.useEffect(() => {
     if (!canAccessWorkspace) {
@@ -353,6 +410,8 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
   const checkStartOrderStatus = React.useCallback((): Promise<void> => {
     setIsCheckingStartOrder(true);
     setStartOrderError('');
+    // Cấu hình được cache 60 giây: bỏ cache để nút "Kiểm tra lại" đọc đúng giá trị mới nhất.
+    invalidateConfigCache(props.siteUrl);
 
     return getStartOrderConfig(props.siteUrl, props.spHttpClient)
       .then((isEnabled: boolean): void => {
@@ -366,6 +425,7 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
       })
       .then((): void => {
         setIsCheckingStartOrder(false);
+        setHasCheckedStartOrder(true);
       });
   }, [props.siteUrl, props.spHttpClient]);
 
@@ -455,9 +515,10 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
       setAdminTransactionRecords((prevRecords: IUserTransactionRecord[]): IUserTransactionRecord[] => {
         return [nextRecord].concat(prevRecords);
       });
+      sendOrderEmail(props.powerAutomateEmailUrl, 'TaoDonHang', props.userEmail, orderDetail);
       navigate(ROUTE_PATHS.orderDetail(orderDetail.orderId));
     },
-    [navigate, props.userEmail]
+    [navigate, props.powerAutomateEmailUrl, props.userEmail]
   );
 
   const handleRequestOpenSession = React.useCallback((): void => {
@@ -518,6 +579,15 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
     isLoadingAssets,
     assetLoadError,
     refreshAssets,
+    reloadCatalog,
+    isLoadingCart,
+    cartLoadError,
+    isLoadingOrders,
+    orderLoadError,
+    reloadOrders,
+    isLoadingAdminOrders,
+    adminOrderLoadError,
+    reloadAdminOrders,
     cartItems,
     refreshCart,
     bankInfoMap,
@@ -531,6 +601,7 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
     setAdminActionLoading,
     isStartOrderEnabled,
     isCheckingStartOrder,
+    hasCheckedStartOrder,
     isOpeningSession,
     isOpenSessionDialogVisible,
     startOrderError,

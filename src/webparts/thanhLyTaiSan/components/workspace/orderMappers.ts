@@ -1,6 +1,7 @@
 import type { IOrderDetail, IOrderItem } from '../orderDetail/types';
 import type { IAssetItem } from '../types';
 import type { IBankInfoRecord } from '../services/bankInfoService';
+import type { IStockReturn } from '../services/orderEditService';
 import type { IUserTransactionLineRecord, IUserTransactionRecord } from '../services/orderTransactionService';
 
 export function createAssetPlaceholder(label: string): string {
@@ -137,10 +138,10 @@ export function mapOrderDetailToTransactionRecord(orderDetail: IOrderDetail, use
   };
 }
 
-export function applyRestockToAssetState(assets: IAssetItem[], orderItems: IUserTransactionLineRecord[]): IAssetItem[] {
+export function applyRestockToAssetState(assets: IAssetItem[], orderItems: IStockReturn[]): IAssetItem[] {
   const restockByProductCode: Record<string, number> = {};
 
-  orderItems.forEach((item: IUserTransactionLineRecord): void => {
+  orderItems.forEach((item: IStockReturn): void => {
     const productCode: string = (item.productCode || '').trim();
 
     if (!productCode) {

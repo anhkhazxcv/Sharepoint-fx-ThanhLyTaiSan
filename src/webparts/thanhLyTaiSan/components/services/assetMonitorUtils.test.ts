@@ -24,6 +24,7 @@ function createAsset(overrides: Partial<IAssetItem> = {}): IAssetItem {
     quantity: 5,
     unitOfMeasure: 'Cai',
     price: 100000,
+    priceBefore: 0,
     imageUrl: 'https://example.com/a.jpg',
     barcode: 'BC001',
     inServiceDate: '2024-01-01',

@@ -14,3 +14,12 @@ export function formatDate(value: string): string {
 
   return day + '/' + month + '/' + String(year);
 }
+
+export function formatDateTime(value: string): string {
+  const date: Date = new Date(value);
+  const pad = (part: number): string => ('0' + String(part)).slice(-2);
+
+  return (
+    formatDate(value) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds())
+  );
+}

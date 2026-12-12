@@ -43,7 +43,12 @@
   text-transform: uppercase;
   letter-spacing: 0.06em;
   border-bottom: 2px solid #e2d9c8;
+  text-align: left;
   white-space: nowrap;
+
+  &.thQr {
+    text-align: center;
+  }
 }
 
 .table td {
@@ -62,9 +67,9 @@
 
 /* Column widths */
 .thAsset { width: 25%; }
-.thLegal { width: 25%; }
-.thPayment { width: 18%; }
-.thQr { width: 32%; text-align: center; }
+.thLegal { width: 31%; }
+.thPayment { width: 16%; }
+.thQr { width: 28%; }
 
 .tdAsset,
 .tdLegal,
@@ -152,7 +157,7 @@
 
 .accountRow {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
 }
 
@@ -290,7 +295,9 @@
 
 .qrImage {
   display: block;
+  box-sizing: border-box;
   width: 220px;
+  max-width: 100%;
   height: 220px;
   object-fit: contain;
   border: 1px solid #ddd5c5;
@@ -330,6 +337,58 @@
   width: 18px;
   height: 18px;
   flex-shrink: 0;
+}
+
+.paidNote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: $mag-radius-md;
+  background: $mag-status-success-bg;
+  color: $mag-status-success-text;
+  font-size: $mag-font-sm;
+  font-weight: $mag-weight-bold;
+}
+
+/* Bố cục màn hình nhỏ */
+.mobileGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mobileGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid $mag-border-default;
+  border-radius: $mag-radius-btn;
+  background: $mag-surface-card;
+}
+
+.mobileGroupTitle {
+  margin: 0;
+  color: $mag-text-title;
+  font-size: $mag-font-body;
+}
+
+.mobileItem {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid $mag-border-table;
+}
+
+.mobileTotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: $mag-text-accent;
+  font-weight: $mag-weight-bold;
 }
 
 /* Group total row */

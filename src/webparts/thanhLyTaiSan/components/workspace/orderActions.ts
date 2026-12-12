@@ -1,19 +1,26 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
-import type { IOrderDetail, IOrderItem } from '../orderDetail/types';
-import type { IUserTransactionRecord } from '../services/orderTransactionService';
+import type { IOrderDetail } from '../orderDetail/types';
+import type { IDeleteOrderResult, IUserTransactionRecord } from '../services/orderTransactionService';
 import {
   deleteUnpaidTransactionOrder,
   updateOrderPaymentStatus,
   updateTransactionStatus
 } from '../services/orderTransactionService';
+import {
+  editUnpaidOrder,
+  type IEditUnpaidOrderResult,
+  type IOrderLineChange,
+  type IStockReturn
+} from '../services/orderEditService';
+import { createOperationId, writeAuditLog, type TAuditResult } from '../services/auditLogService';
 import { runWithConcurrency } from '../services/batchConcurrencyUtils';
-import { sendEmail, type IEmailProduct } from '../services/emailService';
+import { sendOrderEmail } from '../services/emailService';
 import type { TToastVariant } from '../ToastProvider';
 import type { IAssetItem } from '../types';
 import { applyRestockToAssetState } from './orderMappers';
 
-export type TAdminActionLoading = 'payment' | 'handover' | 'delete' | undefined;
+export type TAdminActionLoading = 'payment' | 'handover' | 'delete' | 'edit' | undefined;
 
 const ADMIN_BULK_ACTION_CONCURRENCY: number = 4;
 
@@ -31,18 +38,16 @@ export interface IOrderActionsContext {
   setTransactionRecords: Dispatch<SetStateAction<IUserTransactionRecord[]>>;
   setAdminTransactionRecords: Dispatch<SetStateAction<IUserTransactionRecord[]>>;
   setAssets: Dispatch<SetStateAction<IAssetItem[]>>;
+  reloadAdminOrders: () => void;
   navigateToAdminOrderList: () => void;
   setAdminActionLoading: Dispatch<SetStateAction<TAdminActionLoading>>;
   showToast: (message: string, variant?: TToastVariant) => void;
 }
 
-function mapOrderItemsToEmailProducts(items: IOrderItem[]): IEmailProduct[] {
-  return items.map((item: IOrderItem): IEmailProduct => ({
-    productName: item.assetName,
-    variant: item.condition,
-    quantity: item.quantity,
-    price: item.unitPrice
-  }));
+function logStatusChange(ctx: IOrderActionsContext, orderId: string, action: string, result: TAuditResult, detail?: string): void {
+  writeAuditLog(ctx.siteUrl, ctx.spHttpClient, [
+    { operationId: createOperationId(), action, result, orderId, detail }
+  ]);
 }
 
 export function confirmPaymentForOrder(ctx: IOrderActionsContext, orderId: string): Promise<string> {
@@ -66,25 +71,18 @@ export function confirmPaymentForOrder(ctx: IOrderActionsContext, orderId: strin
         status: 'Chờ bàn giao'
       });
     })
+    .then(
+      (): void => logStatusChange(ctx, targetOrder.orderCode, 'Xác nhận thanh toán', 'Thành công'),
+      (error: Error): void => {
+        logStatusChange(ctx, targetOrder.orderCode, 'Xác nhận thanh toán', 'Cần kiểm tra', String(error));
+        throw error;
+      }
+    )
     .then((): string => {
       ctx.updatePaymentStatusInState(orderId, 'Đã thanh toán');
       ctx.updateTransactionStatusInState(orderId, 'Chờ bàn giao');
 
-      if (targetOrder.buyerEmail) {
-        sendEmail(ctx.powerAutomateEmailUrl || '', {
-          recipient: targetOrder.buyerEmail,
-          type: 'XacNhanThanhToan',
-          order: {
-            orderCode: targetOrder.orderCode,
-            orderDateTime: targetOrder.purchaseDate,
-            totalAmount: targetOrder.totalAmount
-          },
-          products: mapOrderItemsToEmailProducts(targetOrder.items)
-        }).catch((emailError: Error): void => {
-          // eslint-disable-next-line no-console
-          console.error('Không thể gửi email thông báo thanh toán', emailError);
-        });
-      }
+      sendOrderEmail(ctx.powerAutomateEmailUrl, 'XacNhanThanhToan', targetOrder.buyerEmail, targetOrder);
 
       return orderId;
     });
@@ -102,24 +100,16 @@ export function confirmHandoverForOrder(ctx: IOrderActionsContext, orderId: stri
     spHttpClient: ctx.spHttpClient,
     orderId: targetOrder.orderCode,
     status: 'Đã bàn giao'
-  }).then((): string => {
+  }).then(
+    (): void => logStatusChange(ctx, targetOrder.orderCode, 'Xác nhận bàn giao', 'Thành công'),
+    (error: Error): void => {
+      logStatusChange(ctx, targetOrder.orderCode, 'Xác nhận bàn giao', 'Cần kiểm tra', String(error));
+      throw error;
+    }
+  ).then((): string => {
     ctx.updateTransactionStatusInState(orderId, 'Đã bàn giao');
 
-    if (targetOrder.buyerEmail) {
-      sendEmail(ctx.powerAutomateEmailUrl || '', {
-        recipient: targetOrder.buyerEmail,
-        type: 'XacNhanBanGiao',
-        order: {
-          orderCode: targetOrder.orderCode,
-          orderDateTime: targetOrder.purchaseDate,
-          totalAmount: targetOrder.totalAmount
-        },
-        products: mapOrderItemsToEmailProducts(targetOrder.items)
-      }).catch((emailError: Error): void => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể gửi email thông báo bàn giao', emailError);
-      });
-    }
+    sendOrderEmail(ctx.powerAutomateEmailUrl, 'XacNhanBanGiao', targetOrder.buyerEmail, targetOrder);
 
     return orderId;
   });
@@ -273,10 +263,9 @@ export function handleDeleteOrder(ctx: IOrderActionsContext, orderId: string): P
   return deleteUnpaidTransactionOrder({
     siteUrl: ctx.siteUrl,
     spHttpClient: ctx.spHttpClient,
-    orderId: targetRecord.orderCode,
-    orderItems: targetRecord.items
+    orderId: targetRecord.orderCode
   })
-    .then((): boolean => {
+    .then((result: IDeleteOrderResult): boolean => {
       ctx.setTransactionRecords((prevRecords: IUserTransactionRecord[]): IUserTransactionRecord[] => {
         return prevRecords.filter((record: IUserTransactionRecord): boolean => record.orderId !== orderId);
       });
@@ -284,20 +273,94 @@ export function handleDeleteOrder(ctx: IOrderActionsContext, orderId: string): P
         return prevRecords.filter((record: IUserTransactionRecord): boolean => record.orderId !== orderId);
       });
       ctx.setAssets((prevAssets: IAssetItem[]): IAssetItem[] => {
-        return applyRestockToAssetState(prevAssets, targetRecord.items);
+        return applyRestockToAssetState(prevAssets, result.restoredStock);
       });
 
       if (ctx.currentAdminOrderId === orderId) {
         ctx.navigateToAdminOrderList();
       }
 
-      ctx.showToast('Xóa đơn hàng thành công.', 'success');
+      if (result.unresolvedStock.length) {
+        ctx.showToast(
+          'Đã xóa đơn nhưng chưa hoàn được tồn kho: ' +
+            result.unresolvedStock
+              .map((entry: IStockReturn) => entry.productCode + ' (+' + String(entry.quantity) + ')')
+              .join(', ') +
+            '. Vui lòng kiểm tra bảng log.',
+          'error'
+        );
+      } else {
+        ctx.showToast('Xóa đơn hàng thành công.', 'success');
+      }
       return true;
     })
     .catch((error: Error): boolean => {
       // eslint-disable-next-line no-console
       console.error('Không thể xóa đơn hàng chưa thanh toán', error);
       ctx.showToast('Không thể xóa đơn hàng. Vui lòng thử lại.', 'error');
+      return false;
+    })
+    .then((result: boolean): boolean => {
+      ctx.setAdminActionLoading(undefined);
+      return result;
+    });
+}
+
+export function handleEditOrder(
+  ctx: IOrderActionsContext,
+  orderId: string,
+  changes: IOrderLineChange[]
+): Promise<boolean> {
+  if (!ctx.hasAdminRole || ctx.adminActionLoading !== undefined) {
+    return Promise.resolve(false);
+  }
+
+  ctx.setAdminActionLoading('edit');
+
+  return editUnpaidOrder({ siteUrl: ctx.siteUrl, spHttpClient: ctx.spHttpClient, orderId, changes })
+    .then((result: IEditUnpaidOrderResult): boolean => {
+      if (!result.isEdited) {
+        ctx.showToast(result.message, 'error');
+        ctx.reloadAdminOrders();
+        return false;
+      }
+
+      const applyResult = (records: IUserTransactionRecord[]): IUserTransactionRecord[] =>
+        records.map(
+          (record: IUserTransactionRecord): IUserTransactionRecord =>
+            record.orderId === orderId
+              ? { ...record, items: result.items, totalAmount: result.totalAmount, totalQuantity: result.totalQuantity }
+              : record
+        );
+
+      ctx.setTransactionRecords(applyResult);
+      ctx.setAdminTransactionRecords(applyResult);
+      ctx.setAssets((prevAssets: IAssetItem[]): IAssetItem[] => applyRestockToAssetState(prevAssets, result.restoredStock));
+
+      if (result.unresolvedStock.length) {
+        ctx.showToast(
+          'Đã sửa đơn nhưng chưa xác nhận được việc hoàn tồn kho: ' +
+            result.unresolvedStock
+              .map((entry: IStockReturn) => entry.productCode + ' (+' + String(entry.quantity) + ')')
+              .join(', ') +
+            '. Vui lòng kiểm tra tồn kho các sản phẩm này.',
+          'error'
+        );
+      }
+
+      if (result.message) {
+        ctx.showToast(result.message, 'error');
+      } else if (!result.unresolvedStock.length) {
+        ctx.showToast('Đã sửa đơn hàng và hoàn lại tồn kho.', 'success');
+      }
+
+      return true;
+    })
+    .catch((error: Error): boolean => {
+      // eslint-disable-next-line no-console
+      console.error('Không thể sửa đơn hàng', error);
+      ctx.showToast('Không thể sửa đơn hàng. Vui lòng kiểm tra lại đơn rồi thử lại.', 'error');
+      ctx.reloadAdminOrders();
       return false;
     })
     .then((result: boolean): boolean => {

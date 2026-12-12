@@ -7,6 +7,7 @@ export interface IAssetImportRow {
   unitOfMeasure: string;
   inServiceDate: string;
   price: number;
+  priceBefore?: number;
   imageName: string;
   condition: string;
   legalEntity: string;
@@ -16,7 +17,7 @@ export interface IAssetImportRow {
 }
 
 export interface IAssetImportOperation {
-  type: 'insert' | 'update';
+  type: 'insert' | 'update' | 'recycle';
   productCode: string;
   itemId?: number;
   etag?: string;
@@ -46,6 +47,7 @@ const HEADER_FIELD_MAP: Record<string, keyof IAssetImportRow> = {
   unitofmeasure: 'unitOfMeasure',
   inservicedate: 'inServiceDate',
   price: 'price',
+  pricebefore: 'priceBefore',
   imagename: 'imageName',
   condition: 'condition',
   legalentity: 'legalEntity',
@@ -119,9 +121,16 @@ function parseImportNumber(value: unknown, defaultValue: number = 0): number {
   return defaultValue;
 }
 
+function formatLocalDate(date: Date): string {
+  const month: string = ('0' + String(date.getMonth() + 1)).slice(-2);
+  const day: string = ('0' + String(date.getDate())).slice(-2);
+
+  return String(date.getFullYear()) + '-' + month + '-' + day;
+}
+
 function formatDateValue(value: unknown): string {
   if (value instanceof Date && !isNaN(value.getTime())) {
-    return value.toISOString().slice(0, 10);
+    return formatLocalDate(value);
   }
 
   if (typeof value === 'number' && !isNaN(value)) {
@@ -139,10 +148,25 @@ function formatDateValue(value: unknown): string {
     return '';
   }
 
+  if (/^\d{4}-\d{2}-\d{2}$/.test(rawValue)) {
+    return rawValue;
+  }
+
+  const vietnameseDate: RegExpMatchArray | null = rawValue.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+
+  if (vietnameseDate) {
+    const day: number = Number(vietnameseDate[1]);
+    const month: number = Number(vietnameseDate[2]);
+    const year: number = Number(vietnameseDate[3]);
+    const localDate: Date = new Date(year, month - 1, day);
+
+    return localDate.getMonth() === month - 1 && localDate.getDate() === day ? formatLocalDate(localDate) : rawValue;
+  }
+
   const parsedDate: Date = new Date(rawValue);
 
   if (!isNaN(parsedDate.getTime())) {
-    return parsedDate.toISOString().slice(0, 10);
+    return formatLocalDate(parsedDate);
   }
 
   return rawValue;
@@ -183,6 +207,11 @@ export function mapRawImportRow(rawRow: Record<string, unknown>): IAssetImportRo
 
     if (fieldKey === 'stock' || fieldKey === 'price') {
       row[fieldKey] = parseImportNumber(cellValue, 0);
+      return;
+    }
+
+    if (fieldKey === 'priceBefore') {
+      row.priceBefore = parseImportNumber(cellValue, 0);
       return;
     }
 
@@ -227,7 +256,7 @@ export function dedupeImportRowsByProductCode(rows: IAssetImportRow[]): IAssetIm
 }
 
 export function mapImportRowToSharePointPayload(row: IAssetImportRow): Record<string, unknown> {
-  return {
+  const payload: Record<string, unknown> = {
     Title: row.productName || row.productCode,
     ProductCode: row.productCode,
     ProductName: row.productName,
@@ -235,7 +264,8 @@ export function mapImportRowToSharePointPayload(row: IAssetImportRow): Record<st
     DescriptionProduct: row.descriptionProduct,
     Stock: row.stock,
     UnitOfMeasure: row.unitOfMeasure,
-    InServiceDate: row.inServiceDate,
+    // Cột Date của SharePoint từ chối chuỗi rỗng (HTTP 400); phải gửi null khi không có ngày.
+    InServiceDate: row.inServiceDate || null,
     Price: row.price,
     ImageName: row.imageName,
     Condition: row.condition,
@@ -244,6 +274,12 @@ export function mapImportRowToSharePointPayload(row: IAssetImportRow): Record<st
     Address: row.address,
     IsVisibleToBuyer: row.isVisibleToBuyer
   };
+
+  if (typeof row.priceBefore === 'number') {
+    payload.PriceBefore = row.priceBefore;
+  }
+
+  return payload;
 }
 
 export function buildImportPlan(rows: IAssetImportRow[], existingCodeToIdMap: Map<string, number>): IAssetImportPlan {
@@ -284,7 +320,8 @@ export function buildImportPlan(rows: IAssetImportRow[], existingCodeToIdMap: Ma
 
 export async function parseAssetImportWorkbook(fileBuffer: ArrayBuffer): Promise<IAssetImportParseResult> {
   const XLSX = await import(/* webpackChunkName: 'xlsx-import' */ 'xlsx');
-  const workbook = XLSX.read(fileBuffer, { type: 'array', cellDates: true });
+  // Không bật cellDates: Date của xlsx lệch theo múi giờ (+7 bị lùi 1 ngày). Giữ số serial để formatDateValue tính theo UTC.
+  const workbook = XLSX.read(fileBuffer, { type: 'array', cellDates: false });
 
   if (!workbook.SheetNames.length) {
     throw new Error('File Excel không có sheet nào.');

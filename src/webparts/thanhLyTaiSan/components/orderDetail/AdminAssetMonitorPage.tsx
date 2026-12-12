@@ -47,6 +47,10 @@ const AdminAssetImportDialog = React.lazy(async () => {
   const module = await import(/* webpackChunkName: 'admin-asset-import-dialog' */ './AdminAssetImportDialog');
   return { default: module.AdminAssetImportDialog };
 });
+const AdminAssetDeleteAllDialog = React.lazy(async () => {
+  const module = await import(/* webpackChunkName: 'admin-asset-delete-dialog' */ './AdminAssetDeleteAllDialog');
+  return { default: module.AdminAssetDeleteAllDialog };
+});
 
 export interface IAdminAssetMonitorPageProps {
   spHttpClient: SPHttpClient;
@@ -124,6 +128,7 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
   const [loadError, setLoadError] = React.useState<string>('');
   const [selectedProductCode, setSelectedProductCode] = React.useState<string | undefined>(undefined);
   const [isImportDialogOpen, setIsImportDialogOpen] = React.useState<boolean>(false);
+  const [isDeleteAllDialogOpen, setIsDeleteAllDialogOpen] = React.useState<boolean>(false);
 
   const transactionSignature: string = React.useMemo(() => {
     return props.transactions
@@ -338,7 +343,7 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
     });
   }
 
-  function handleImportCompleted(_result: IAssetImportResult): void {
+  function refreshAssetData(): void {
     const refreshTasks: Promise<unknown>[] = [reloadCartLines()];
 
     if (props.onAssetsRefresh) {
@@ -348,6 +353,29 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
     Promise.all(refreshTasks).catch(() => {
       // errors handled in individual tasks
     });
+  }
+
+  function handleImportCompleted(_result: IAssetImportResult): void {
+    refreshAssetData();
+  }
+
+  function renderDeleteAllDialog(): React.ReactNode {
+    if (!isDeleteAllDialogOpen) {
+      return <></>;
+    }
+
+    return (
+      <React.Suspense fallback={<></>}>
+        <AdminAssetDeleteAllDialog
+          siteUrl={props.siteUrl}
+          spHttpClient={props.spHttpClient}
+          orderCount={props.transactions.length}
+          cartLineCount={cartLines.length}
+          onClose={(): void => setIsDeleteAllDialogOpen(false)}
+          onCompleted={refreshAssetData}
+        />
+      </React.Suspense>
+    );
   }
 
   function renderImportDialog(): React.ReactNode {
@@ -379,7 +407,17 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
   }
 
   if (loadError) {
-    return <div className={styles.errorState}>{loadError}</div>;
+    return (
+      <section className={styles.page}>
+        <EmptyState
+          title={loadError}
+          actionLabel="Thử lại"
+          onAction={(): void => {
+            reloadCartLines().catch((): void => undefined);
+          }}
+        />
+      </section>
+    );
   }
 
   if (!props.assets.length) {
@@ -399,9 +437,16 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
     <section className={styles.page}>
       <PageHeader
         title="Giám sát tài sản"
-        subtitle="Đối soát tồn kho, đơn đã đăng ký mua và hàng đang trong giỏ — chỉ xem, không chỉnh sửa."
+        subtitle="Đối soát tồn kho, đơn đã đăng ký mua và hàng đang trong giỏ."
         meta={<span className={styles.summaryChip}>{filteredRecords.length} mã tài sản</span>}
-        actions={importButton}
+        actions={
+          <div className={styles.headerActions}>
+            {importButton}
+            <AppButton variant="danger" onClick={(): void => setIsDeleteAllDialogOpen(true)}>
+              Xóa tất cả sản phẩm
+            </AppButton>
+          </div>
+        }
       />
 
       <div className={styles.kpiGrid}>
@@ -519,7 +564,12 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
       </div>
 
       {!filteredRecords.length ? (
-        <EmptyState title="Không tìm thấy tài sản phù hợp" description="Thử đổi bộ lọc hoặc xóa điều kiện tìm kiếm." />
+        <EmptyState
+          title="Không tìm thấy tài sản phù hợp"
+          description="Thử đổi bộ lọc hoặc xóa điều kiện tìm kiếm."
+          actionLabel="Xóa bộ lọc"
+          onAction={(): void => setFilters(DEFAULT_ASSET_MONITOR_FILTERS)}
+        />
       ) : (
         <>
           {isDesktopLayout ? (
@@ -611,6 +661,7 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
       )}
 
       {renderImportDialog()}
+      {renderDeleteAllDialog()}
     </section>
   );
 }

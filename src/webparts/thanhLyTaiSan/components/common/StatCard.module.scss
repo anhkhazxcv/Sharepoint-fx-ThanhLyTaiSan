@@ -21,6 +21,7 @@
 }
 
 .value {
+  overflow-wrap: anywhere;
   font-size: $mag-font-title-lg;
   font-weight: $mag-weight-bold;
   line-height: 1.2;

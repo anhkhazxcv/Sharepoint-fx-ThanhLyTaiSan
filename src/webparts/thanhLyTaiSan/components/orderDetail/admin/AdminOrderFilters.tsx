@@ -16,11 +16,11 @@ export function AdminOrderFilters(props: IAdminOrderFiltersProps): React.ReactEl
   return (
     <div className={styles.filterPanel}>
       <label className={styles.filterField}>
-        <span className={styles.filterLabel}>Tìm theo mã đơn</span>
+        <span className={styles.filterLabel}>Tìm kiếm</span>
         <input
           type="text"
           className={styles.input}
-          placeholder="Nhập mã đơn hàng"
+          placeholder="Mã đơn, người mua, email"
           value={props.searchValue}
           onChange={(event: React.ChangeEvent<HTMLInputElement>) => props.onSearchChange(event.target.value)}
         />

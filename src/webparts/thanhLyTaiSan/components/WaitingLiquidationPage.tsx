@@ -24,10 +24,14 @@ export function WaitingLiquidationPage(props: IWaitingLiquidationPageProps): Rea
       <div className={styles.waitCard}>
         <img className={styles.logo} src={logoMag} alt="Logo MAG" />
         <h1 className={styles.title}>HỆ THỐNG THANH LÝ TÀI SẢN MAG</h1>
-        <h2 className={styles.notice}>Phiên thanh lý chưa bắt đầu</h2>
-        <p className={styles.description}>
-          Chương trình thanh lý tài sản hiện chưa được mở. Vui lòng chờ thông báo chính thức từ công ty MAG.
-        </p>
+        <h2 className={styles.notice}>
+          {props.errorMessage ? 'Chưa kiểm tra được phiên thanh lý' : 'Phiên thanh lý chưa bắt đầu'}
+        </h2>
+        {!props.errorMessage && (
+          <p className={styles.description}>
+            Chương trình thanh lý tài sản hiện chưa được mở. Vui lòng chờ thông báo chính thức từ công ty MAG.
+          </p>
+        )}
 
         <div className={styles.visualWrap} aria-hidden="true">
           <div className={styles.clockIcon}>
@@ -36,12 +40,14 @@ export function WaitingLiquidationPage(props: IWaitingLiquidationPageProps): Rea
               <path d="M12 7v5l3 2" />
             </svg>
           </div>
-          <div className={styles.spinnerRow}>
-            <span className={styles.waitSpinner} aria-hidden="true" />
-            <span className={styles.spinnerLabel}>
-              {props.isOpeningSession ? 'Đang mở phiên thanh lý...' : 'Đang kiểm tra trạng thái phiên thanh lý...'}
-            </span>
-          </div>
+          {isBusy && (
+            <div className={styles.spinnerRow}>
+              <span className={styles.waitSpinner} aria-hidden="true" />
+              <span className={styles.spinnerLabel}>
+                {props.isOpeningSession ? 'Đang mở phiên thanh lý...' : 'Đang kiểm tra trạng thái phiên thanh lý...'}
+              </span>
+            </div>
+          )}
         </div>
 
         {!!props.errorMessage && (

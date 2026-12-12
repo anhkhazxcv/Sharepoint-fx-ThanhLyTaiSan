@@ -1,3 +1,4 @@
+jest.mock('./auditLogService', () => ({ createOperationId: () => 'op', writeAuditLog: jest.fn() }));
 jest.mock('@microsoft/sp-http', () => ({
   SPHttpClient: {
     configurations: {
@@ -7,6 +8,7 @@ jest.mock('@microsoft/sp-http', () => ({
 }));
 
 import type { SPHttpClient } from '@microsoft/sp-http';
+import { writeAuditLog } from './auditLogService';
 import {
   getStockReservationErrorMessage,
   isStockReservationError,
@@ -46,6 +48,19 @@ function createBatchResponse(statuses: number[]): TMockResponse {
 }
 
 describe('orderTransactionService.reserveStockForOrder', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    // Bỏ thời gian chờ giữa các lần thử lại.
+    jest.spyOn(window, 'setTimeout').mockImplementation(((callback: () => void): number => {
+      callback();
+      return 0;
+    }) as unknown as typeof window.setTimeout);
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
   it('deducts stock with etag before creating an order payload', async () => {
     const get = jest.fn().mockResolvedValueOnce(
       createJsonResponse({
@@ -85,42 +100,87 @@ describe('orderTransactionService.reserveStockForOrder', () => {
     expect(post.mock.calls[0][2].body).toContain('"Stock":3');
   });
 
-  it('fails immediately on etag conflict and rolls back prior deductions', async () => {
-    const get = jest.fn().mockResolvedValueOnce(
-      createJsonResponse({
-        value: [
-          { Id: 10, ProductCode: 'TS001', Stock: 5, '@odata.etag': '"1"' },
-          { Id: 11, ProductCode: 'TS002', Stock: 3, '@odata.etag': '"2"' }
-        ]
-      })
-    );
+  function stockResponse(entries: Array<[number, string, number, string]>): TMockResponse {
+    return createJsonResponse({
+      value: entries.map(([id, code, stock, etag]: [number, string, number, string]) => ({
+        Id: id,
+        ProductCode: code,
+        Stock: stock,
+        '@odata.etag': '"' + etag + '"'
+      }))
+    });
+  }
+
+  function reserve(get: jest.Mock, post: jest.Mock): Promise<unknown> {
+    return reserveStockForOrder({
+      siteUrl: 'https://contoso.sharepoint.com/sites/assets',
+      spHttpClient: ({ get, post } as unknown) as SPHttpClient,
+      items: [
+        { productCode: 'TS001', quantity: 1, assetName: 'Tai san A' },
+        { productCode: 'TS002', quantity: 1, assetName: 'Tai san B' }
+      ]
+    });
+  }
+
+  it('bị tranh chấp thì đọc lại và thử lại, không trừ lặp dòng đã xong', async () => {
+    const get = jest
+      .fn()
+      .mockResolvedValueOnce(stockResponse([[10, 'TS001', 5, 'a1'], [11, 'TS002', 3, 'b1']]))
+      .mockResolvedValueOnce(stockResponse([[11, 'TS002', 2, 'b2']]));
     const post = jest
       .fn()
       .mockResolvedValueOnce(createBatchResponse([204, 412]))
-      .mockResolvedValueOnce(createJsonResponse({}));
-    const spHttpClient = ({
-      get,
-      post
-    } as unknown) as SPHttpClient;
+      .mockResolvedValueOnce(createBatchResponse([204]));
 
-    await expect(
-      reserveStockForOrder({
-        siteUrl: 'https://contoso.sharepoint.com/sites/assets',
-        spHttpClient,
-        items: [
-          { productCode: 'TS001', quantity: 1, assetName: 'Tai san A' },
-          { productCode: 'TS002', quantity: 1, assetName: 'Tai san B' }
-        ]
-      })
-    ).rejects.toMatchObject({
-      message: STOCK_CONFLICT_ERROR,
-      code: 'CONFLICT'
+    await expect(reserve(get, post)).resolves.toMatchObject({
+      deductions: [{ productCode: 'TS001', previousStock: 5 }, { productCode: 'TS002', previousStock: 2 }]
     });
+    expect(post).toHaveBeenCalledTimes(2);
+    expect(post.mock.calls[1][2].body).toContain('If-Match: "b2"');
+    expect(post.mock.calls[1][2].body).toContain('{"Stock":1}');
+    expect(post.mock.calls[1][2].body).not.toContain('items(10)');
+  });
 
-    expect(post.mock.calls).toHaveLength(2);
-    expect(post.mock.calls[0][0]).toContain('/_api/$batch');
-    expect(JSON.parse(post.mock.calls[1][2].body)).toEqual({ Stock: 5 });
-    expect(post.mock.calls[1][2].headers['IF-MATCH']).toBe('*');
+  it('hết hàng giữa chừng thì cộng trả trên số mới nhất, không ghi đè lượt mua của người khác', async () => {
+    const get = jest
+      .fn()
+      .mockResolvedValueOnce(stockResponse([[10, 'TS001', 5, 'a1'], [11, 'TS002', 1, 'b1']]))
+      .mockResolvedValueOnce(stockResponse([[11, 'TS002', 0, 'b2']]))
+      // Trong lúc đó người khác đã mua thêm 3 cái TS001: 4 → 1
+      .mockResolvedValueOnce(stockResponse([[10, 'TS001', 1, 'a3']]));
+    const post = jest
+      .fn()
+      .mockResolvedValueOnce(createBatchResponse([204, 412]))
+      .mockResolvedValueOnce(createBatchResponse([204]));
+
+    await expect(reserve(get, post)).rejects.toMatchObject({ code: 'INSUFFICIENT', productNames: ['Tai san B'] });
+    expect(post.mock.calls[1][2].body).toContain('If-Match: "a3"');
+    expect(post.mock.calls[1][2].body).toContain('{"Stock":2}');
+  });
+
+  it('tranh chấp mãi không được thì báo CONFLICT và không ghi log thừa', async () => {
+    const get = jest.fn().mockResolvedValue(stockResponse([[10, 'TS001', 5, 'a1'], [11, 'TS002', 3, 'b1']]));
+    const post = jest.fn().mockResolvedValue(createBatchResponse([412, 412]));
+
+    await expect(reserve(get, post)).rejects.toMatchObject({ message: STOCK_CONFLICT_ERROR, code: 'CONFLICT' });
+
+    const loggedRows: unknown[] = (writeAuditLog as jest.Mock).mock.calls.reduce(
+      (rows: unknown[], call: unknown[]) => rows.concat(call[2]),
+      []
+    );
+    expect(loggedRows).toEqual([]);
+  });
+
+  it('mất kết nối khi đang ghi thì không thử lại và ghi log để admin kiểm tra', async () => {
+    const get = jest.fn().mockResolvedValue(stockResponse([[10, 'TS001', 5, 'a1'], [11, 'TS002', 3, 'b1']]));
+    const post = jest.fn().mockRejectedValue(new Error('network'));
+
+    await expect(reserve(get, post)).rejects.toThrow('network');
+    expect(post).toHaveBeenCalledTimes(1);
+    expect((writeAuditLog as jest.Mock).mock.calls[0][2]).toMatchObject([
+      { productCode: 'TS001', result: 'Cần kiểm tra', stockBefore: 5, quantityChange: -1, stockAfter: 4 },
+      { productCode: 'TS002', result: 'Cần kiểm tra' }
+    ]);
   });
 
   it('throws insufficient stock when quantity exceeds current stock', async () => {

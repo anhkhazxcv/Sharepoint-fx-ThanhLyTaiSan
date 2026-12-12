@@ -1,0 +1,40 @@
+@import '../../styles/liquidation-theme';
+
+.loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 320px;
+  padding: 24px;
+  color: $mag-text-muted;
+  font-size: $mag-font-sm;
+}
+
+.spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid $mag-border-default;
+  border-top-color: $mag-accent-gold;
+  border-radius: 50%;
+  animation: dataGateSpin 0.8s linear infinite;
+}
+
+.error {
+  padding: 24px 24px 0;
+}
+
+.bannerContent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@keyframes dataGateSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

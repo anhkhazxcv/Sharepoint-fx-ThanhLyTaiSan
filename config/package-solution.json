@@ -3,7 +3,7 @@
   "solution": {
     "name": "MAG-thanh-ly-tai-san-client-side-solution",
     "id": "747f52a5-f25c-433f-9dcf-521a522375ca",
-    "version": "1.0.0.3",
+    "version": "1.0.0.12",
     "includeClientSideAssets": true,
     "skipFeatureDeployment": true,
     "isDomainIsolated": false,

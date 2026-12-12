@@ -1,5 +1,7 @@
 import { SPHttpClient, SPHttpClientResponse } from '@microsoft/sp-http';
 
+const MAX_THROTTLE_RETRIES: number = 3;
+
 export type TSharePointItem = Record<string, unknown>;
 
 export function getStringValue(item: TSharePointItem, candidates: string[], fallback: string = ''): string {
@@ -86,7 +88,7 @@ export async function postListItem(
     "/_api/web/lists/getbytitle('" +
     encodeURIComponent(listTitle) +
     "')/items";
-  const response: SPHttpClientResponse = await spHttpClient.post(
+  const send = (): Promise<SPHttpClientResponse> => spHttpClient.post(
     requestUrl,
     SPHttpClient.configurations.v1,
     {
@@ -97,6 +99,16 @@ export async function postListItem(
       body: JSON.stringify(payload)
     }
   );
+  let response: SPHttpClientResponse = await send();
+
+  // 429: SharePoint từ chối vì quá tải, chắc chắn chưa ghi nên gửi lại an toàn.
+  for (let attempt: number = 0; attempt < MAX_THROTTLE_RETRIES && response.status === 429; attempt += 1) {
+    const retryAfterSeconds: number = Number(response.headers.get('Retry-After')) || 3;
+    await new Promise<void>((resolve: () => void) => {
+      window.setTimeout(resolve, Math.min(retryAfterSeconds, 30) * 1000);
+    });
+    response = await send();
+  }
 
   if (!response.ok) {
     const errorText: string = await response.text();

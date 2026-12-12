@@ -1,22 +1,15 @@
 import * as React from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
-import loadingMAG from '../assets/loadingMAG.gif';
 import { CartPanel } from './CartPanel';
-import { ConfirmDialog, DialogSection, NoticeBanner, PageHeader } from './common';
+import { ConfirmDialog, DataGate, DialogSection, NoticeBanner, PageHeader } from './common';
 import type { IAssetItem, ICartItem } from './types';
 import type { IOrderDetail } from './orderDetail/types';
 import { clearCartItems, upsertCartItem } from './services/cartService';
 import { LoadingOverlay } from './LoadingOverlay';
 import { useToast } from './ToastProvider';
-import {
-  createTransactionItem,
-  generateUniqueOrderId,
-  getStockReservationErrorMessage,
-  isStockReservationError,
-  reserveStockForOrder,
-  restoreStockDeductions,
-  type IAppliedStockDeduction
-} from './services/orderTransactionService';
+import { checkoutItems } from './services/checkoutService';
+import { getStockReservationErrorMessage, isStockReservationError } from './services/orderTransactionService';
+import { formatCurrency } from './utils/format';
 import styles from './CartPage.module.scss';
 
 export interface ICartPageProps {
@@ -27,7 +20,10 @@ export interface ICartPageProps {
   purchasedCount: number;
   maxOrder?: number;
   assets: IAssetItem[];
-  isLoadingAssets: boolean;
+  isLoading: boolean;
+  loadError: string;
+  onRetryLoad: () => void;
+  onBrowseAssets: () => void;
   isUserBlacklisted?: boolean;
   cartItems: ICartItem[];
   onRefreshCart: () => Promise<ICartItem[]>;
@@ -42,7 +38,8 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
   const [selectedCartProductCodes, setSelectedCartProductCodes] = React.useState<string[]>([]);
   const [isCheckingOut, setIsCheckingOut] = React.useState<boolean>(false);
   const [isCheckoutConfirmDialogOpen, setIsCheckoutConfirmDialogOpen] = React.useState<boolean>(false);
-  const isLoading: boolean = props.isLoadingAssets;
+  const [updatingProductCodes, setUpdatingProductCodes] = React.useState<string[]>([]);
+  const knownProductCodes = React.useRef<string[]>([]);
   const [removingProductCodes, setRemovingProductCodes] = React.useState<string[]>([]);
   const remainingLimit: number = Math.max((props.maxOrder ?? 5) - props.purchasedCount, 0);
   const cartQuantity: number = React.useMemo(
@@ -52,8 +49,19 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
 
   React.useEffect(() => {
     const nextCodes: string[] = cartItems.map((item: ICartItem) => item.productCode);
+    // Chọn sẵn sản phẩm mới xuất hiện trong giỏ (còn đủ hàng), giữ nguyên lựa chọn của người dùng với sản phẩm cũ.
+    const newSelectableCodes: string[] = cartItems
+      .filter(
+        (item: ICartItem) =>
+          knownProductCodes.current.indexOf(item.productCode) < 0 && item.quantity <= item.maxQuantity
+      )
+      .map((item: ICartItem) => item.productCode);
+    knownProductCodes.current = nextCodes;
+
     setSelectedCartProductCodes((prevSelected: string[]) => {
-      return prevSelected.filter((code: string) => nextCodes.indexOf(code) >= 0);
+      return prevSelected
+        .filter((code: string) => nextCodes.indexOf(code) >= 0)
+        .concat(newSelectableCodes.filter((code: string) => prevSelected.indexOf(code) < 0));
     });
   }, [cartItems]);
 
@@ -67,12 +75,20 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
     });
   }, []);
 
+  const handleToggleAllCartSelection = React.useCallback(
+    (checked: boolean) => {
+      setSelectedCartProductCodes(checked ? cartItems.map((item: ICartItem) => item.productCode) : []);
+    },
+    [cartItems]
+  );
+
+  // Trả về số lượng được chấp nhận để ô nhập hiển thị lại đúng giá trị.
   const handleCartQuantityChange = React.useCallback(
-    (productCode: string, quantity: number) => {
+    (productCode: string, quantity: number): number => {
       const cartItem: ICartItem | undefined = cartItems.filter((item: ICartItem) => item.productCode === productCode)[0];
 
       if (!cartItem) {
-        return;
+        return quantity;
       }
 
       const sanitizedQuantity: number = Math.max(1, Math.min(quantity || 1, cartItem.maxQuantity));
@@ -81,7 +97,7 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
 
       if (maxAvailableForItem < 1) {
         showToast('Bạn đã đạt giới hạn mua tối đa.', 'error');
-        return;
+        return cartItem.quantity;
       }
 
       if (sanitizedQuantity > maxAvailableForItem) {
@@ -89,6 +105,20 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
       }
 
       const allowedQuantity: number = Math.min(sanitizedQuantity, maxAvailableForItem);
+
+      if (quantity > cartItem.maxQuantity && sanitizedQuantity <= maxAvailableForItem) {
+        showToast('Sản phẩm chỉ còn ' + String(cartItem.maxQuantity) + ' trong kho.', 'warning');
+      }
+
+      if (allowedQuantity === cartItem.quantity) {
+        return cartItem.quantity;
+      }
+
+      const clearUpdating = (): void => {
+        setUpdatingProductCodes((prev: string[]) => prev.filter((code: string) => code !== productCode));
+      };
+
+      setUpdatingProductCodes((prev: string[]) => prev.concat(productCode));
 
       upsertCartItem({
         siteUrl: props.siteUrl,
@@ -104,7 +134,10 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
           // eslint-disable-next-line no-console
           console.error('Không thể cập nhật giỏ hàng', error);
           showToast('Không thể cập nhật giỏ hàng trên SharePoint.', 'error');
-        });
+        })
+        .then(clearUpdating, clearUpdating);
+
+      return allowedQuantity;
     },
     [cartItems, cartQuantity, displayName, props.onRefreshCart, props.siteUrl, props.spHttpClient, props.userEmail, remainingLimit, showToast]
   );
@@ -142,6 +175,9 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
     [cartItems, selectedCartProductCodes]
   );
 
+  const selectedQuantity: number = selectedCheckoutItems.reduce((sum: number, item: ICartItem) => sum + item.quantity, 0);
+  const selectedAmount: number = selectedCheckoutItems.reduce((sum: number, item: ICartItem) => sum + item.lineTotal, 0);
+
   const handleCancelCheckoutConfirm = React.useCallback((): void => {
     if (isCheckingOut) {
       return;
@@ -175,76 +211,22 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
 
     setIsCheckingOut(true);
 
-    reserveStockForOrder({
+    checkoutItems({
       siteUrl: props.siteUrl,
       spHttpClient: props.spHttpClient,
-      items: selectedItems.map((item: ICartItem) => ({
-        productCode: item.productCode,
-        quantity: item.quantity,
-        assetName: item.assetName
-      }))
+      buyerName: displayName,
+      buyerEmail: props.userEmail,
+      items: selectedItems,
+      cartProductCodes: selectedItems.map((item: ICartItem) => item.productCode)
     })
-      .then((reservation) => {
-        return generateUniqueOrderId(props.siteUrl, props.spHttpClient).then((generatedOrderId: string) => ({
-          generatedOrderId,
-          deductions: reservation.deductions
-        }));
-      })
-      .then((payload: { generatedOrderId: string; deductions: IAppliedStockDeduction[] }) => {
-        const now: Date = new Date();
-        const totalAmount: number = selectedItems.reduce((sum: number, item: ICartItem) => sum + item.lineTotal, 0);
-        const nextOrder: IOrderDetail = {
-          orderId: payload.generatedOrderId,
-          orderCode: payload.generatedOrderId,
-          buyerName: displayName,
-          purchaseDate: now.toISOString(),
-          totalAmount,
-          currentStep: 'Thanh toán',
-          paymentStatus: 'Chờ xác nhận',
-          handoverStatus: 'Chưa bàn giao',
-          items: selectedItems.map((item: ICartItem, index: number) => ({
-            id: payload.generatedOrderId + (index < 9 ? '0' + String(index + 1) : String(index + 1)),
-            assetId: item.assetId,
-            assetCode: item.productCode,
-            assetName: item.assetName,
-            condition: item.condition,
-            site: item.site,
-            legalEntity: item.legalEntity,
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            amount: item.lineTotal,
-            imageUrl: item.imageUrl,
-            barcode: item.barcode
-          }))
-        };
-
-        return createTransactionItem({
-          siteUrl: props.siteUrl,
-          spHttpClient: props.spHttpClient,
-          buyerName: displayName,
-          buyerEmail: props.userEmail,
-          orderDetail: nextOrder
-        })
-          .then(() => ({
-            createdOrder: nextOrder,
-            deductions: payload.deductions
-          }))
-          .catch((createOrderError: Error) =>
-            restoreStockDeductions(props.siteUrl, props.spHttpClient, payload.deductions).then(() => {
-              throw createOrderError;
-            })
-          );
-      })
-      .then((payload: { createdOrder: IOrderDetail; deductions: IAppliedStockDeduction[] }) => {
-        return clearCartItems({
-          siteUrl: props.siteUrl,
-          spHttpClient: props.spHttpClient,
-          buyerEmail: props.userEmail,
-          productCodes: selectedItems.map((item: ICartItem) => item.productCode)
-        }).then(() => payload.createdOrder);
-      })
       .then((createdOrder: IOrderDetail) => {
-        return Promise.all([props.onAssetsRefresh(), props.onRefreshCart()]).then(() => createdOrder);
+        return Promise.all([props.onAssetsRefresh(), props.onRefreshCart()])
+          .catch((refreshError: Error) => {
+            // Đơn đã tạo xong: lỗi làm mới dữ liệu không được báo thành lỗi tạo đơn.
+            // eslint-disable-next-line no-console
+            console.error('Không thể làm mới dữ liệu sau khi tạo đơn', refreshError);
+          })
+          .then(() => createdOrder);
       })
       .then((createdOrder: IOrderDetail) => {
         setSelectedCartProductCodes([]);
@@ -288,8 +270,8 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
   return (
     <div className={styles.page}>
       <LoadingOverlay
-        visible={isCheckingOut || removingProductCodes.length > 0}
-        message={isCheckingOut ? 'Đang tạo đơn hàng...' : 'Đang xóa sản phẩm...'}
+        visible={isCheckingOut}
+        message="Đang tạo đơn hàng..."
       />
       <PageHeader
         title="Quản lý giỏ hàng"
@@ -300,12 +282,13 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
         <NoticeBanner variant="warning">Tài khoản của bạn không được phép đăng ký mua hàng.</NoticeBanner>
       )}
 
-      {isLoading ? (
-        <div className={styles.loadingState}>
-          <img src={loadingMAG} alt="" className={styles.loadingImage} />
-          <span>Đang tải giỏ hàng...</span>
-        </div>
-      ) : (
+      <DataGate
+        isLoading={props.isLoading}
+        errorMessage={props.loadError}
+        hasData={cartItems.length > 0}
+        loadingMessage="Đang tải giỏ hàng..."
+        onRetry={props.onRetryLoad}
+      >
         <CartPanel
           items={cartItems}
           selectedProductCodes={selectedCartProductCodes}
@@ -313,12 +296,15 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
           isCheckingOut={isCheckingOut}
           isCheckoutDisabled={!!props.isUserBlacklisted}
           removingProductCodes={removingProductCodes}
+          updatingProductCodes={updatingProductCodes}
+          onToggleAll={handleToggleAllCartSelection}
+          onBrowseAssets={props.onBrowseAssets}
           onToggleSelection={handleToggleCartSelection}
           onQuantityChange={handleCartQuantityChange}
           onRemove={handleRemoveCartItem}
           onCheckoutSelected={handleRequestCheckout}
         />
-      )}
+      </DataGate>
       <ConfirmDialog
         isOpen={isCheckoutConfirmDialogOpen}
         title="Xác nhận tạo đơn hàng"
@@ -339,7 +325,20 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
       >
         <DialogSection warning>Hàng đã xác nhận không thể hủy và đổi trả.</DialogSection>
         <DialogSection>
-          Bạn sắp tạo đơn với {String(selectedCheckoutItems.length)} sản phẩm đã chọn.
+          <ul className={styles.confirmList}>
+            {selectedCheckoutItems.map((item: ICartItem) => (
+              <li key={item.productCode}>
+                <span>
+                  {item.assetName} × {item.quantity}
+                </span>
+                <strong>{formatCurrency(item.lineTotal)}</strong>
+              </li>
+            ))}
+          </ul>
+          <div className={styles.confirmTotal}>
+            <span>Tổng cộng {selectedQuantity} sản phẩm</span>
+            <strong>{formatCurrency(selectedAmount)}</strong>
+          </div>
         </DialogSection>
       </ConfirmDialog>
     </div>

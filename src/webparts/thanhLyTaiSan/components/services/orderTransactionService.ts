@@ -1,4 +1,4 @@
-import { SPHttpClient, SPHttpClientResponse } from '@microsoft/sp-http';
+import type { SPHttpClient } from '@microsoft/sp-http';
 import type { IOrderDetail, IOrderItem } from '../orderDetail/types';
 import {
   buildOrFilter,
@@ -12,11 +12,20 @@ import {
   updateListItemById,
   type TSharePointItem
 } from './sharePointListUtils';
-import { LST_CHI_TIET_DON_HANG, LST_DON_HANG, LST_SAN_PHAM } from '../constants/sharePointLists';
+import { LST_CHI_TIET_DON_HANG, LST_DON_HANG } from '../constants/sharePointLists';
 import type { IAssetImportOperation } from './assetImportUtils';
-import { executeSharePointBatch } from './sharePointBatchUtils';
+import { createOperationId, writeAuditLog, type TAuditResult } from './auditLogService';
+import { executeSharePointBatch, sleep } from './sharePointBatchUtils';
+import {
+  applyStockChanges,
+  type IAppliedStockChange,
+  type IStockChange,
+  type IStockChangeResult
+} from './stockChangeService';
 
 const ORDER_DETAIL_FILTER_BATCH_SIZE: number = 40;
+const MAX_CLEANUP_ATTEMPTS: number = 4;
+const CLEANUP_DELAY_MS: number = 500;
 const ORDER_DETAIL_SELECT_FIELDS: string[] = ['OrderId', 'ProductCode', 'LegalEntity', 'Quantity', 'UnitPrice', 'LineTotal'];
 const ORDER_HEADER_SELECT_FIELDS: string[] = [
   'OrderId',
@@ -54,22 +63,8 @@ export interface IUpdateOrderPaymentStatusOptions {
   paymentStatus: string;
 }
 
-export interface IUpdateAssetStockOptions {
-  siteUrl: string;
-  spHttpClient: SPHttpClient;
-  assetItemId: string;
-  nextStock: number;
-}
-
 export const STOCK_INSUFFICIENT_ERROR: string = 'Insufficient stock for selected items.';
 export const STOCK_CONFLICT_ERROR: string = 'Stock conflict: item was modified by another user.';
-
-export interface IAssetStockSnapshot {
-  itemId: number;
-  productCode: string;
-  stock: number;
-  etag: string;
-}
 
 export interface IStockReservationItem {
   productCode: string;
@@ -88,6 +83,7 @@ export interface IReserveStockForOrderOptions {
   siteUrl: string;
   spHttpClient: SPHttpClient;
   items: IStockReservationItem[];
+  operationId?: string;
 }
 
 export interface IReserveStockForOrderResult {
@@ -142,10 +138,6 @@ export interface IRollbackTransactionOrderOptions {
   siteUrl: string;
   spHttpClient: SPHttpClient;
   orderId: string;
-}
-
-export interface IDeleteUnpaidTransactionOrderOptions extends IRollbackTransactionOrderOptions {
-  orderItems: IUserTransactionLineRecord[];
 }
 
 export interface IUserTransactionLineRecord {
@@ -398,368 +390,231 @@ export async function updateOrderPaymentStatus(options: IUpdateOrderPaymentStatu
   });
 }
 
-function getODataEtag(item: TSharePointItem): string | undefined {
-  const etagValue: unknown = item['@odata.etag'];
-
-  if (typeof etagValue === 'string' && etagValue.trim() !== '') {
-    return etagValue;
-  }
-
-  return undefined;
+export interface IStockOperationContext {
+  operationId: string;
+  orderId?: string;
 }
 
-export async function getAssetStockSnapshot(
-  siteUrl: string,
-  spHttpClient: SPHttpClient,
-  productCode: string
-): Promise<IAssetStockSnapshot | undefined> {
-  const snapshots: Map<string, IAssetStockSnapshot> = await getAssetStockSnapshots(
-    siteUrl,
-    spHttpClient,
-    [productCode]
-  );
-
-  return snapshots.get(productCode.trim().toUpperCase());
-}
-
-function getUniqueTrimmedCodes(productCodes: string[]): string[] {
-  const seen: { [key: string]: boolean } = {};
-  const result: string[] = [];
-
-  productCodes.forEach((productCode: string) => {
-    const trimmed: string = productCode.trim();
-
-    if (trimmed === '' || seen[trimmed]) {
-      return;
-    }
-
-    seen[trimmed] = true;
-    result.push(trimmed);
-  });
-
-  return result;
-}
-
-export async function getAssetStockSnapshots(
-  siteUrl: string,
-  spHttpClient: SPHttpClient,
-  productCodes: string[]
-): Promise<Map<string, IAssetStockSnapshot>> {
-  const snapshotMap: Map<string, IAssetStockSnapshot> = new Map<string, IAssetStockSnapshot>();
-  const normalizedCodes: string[] = getUniqueTrimmedCodes(productCodes);
-
-  if (!normalizedCodes.length) {
-    return snapshotMap;
-  }
-
-  const filterQuery: string = buildOrFilter('ProductCode', normalizedCodes);
-  const requestUrl: string =
-    siteUrl.replace(/\/$/, '') +
-    "/_api/web/lists/getbytitle('" +
-    encodeURIComponent(LST_SAN_PHAM) +
-    "')/items?$select=Id,ProductCode,Stock&$filter=" +
-    encodeURIComponent(filterQuery);
-  const response: SPHttpClientResponse = await spHttpClient.get(
-    requestUrl,
-    SPHttpClient.configurations.v1,
-    {
-      headers: {
-        Accept: 'application/json;odata.metadata=minimal'
-      }
-    }
-  );
-
-  if (!response.ok) {
-    const errorText: string = await response.text();
-    throw new Error('Không thể đọc tồn kho sản phẩm từ SharePoint list ' + LST_SAN_PHAM + '. Response: ' + errorText);
-  }
-
-  const json: { value?: TSharePointItem[] } = (await response.json()) as { value?: TSharePointItem[] };
-  const items: TSharePointItem[] = Array.isArray(json.value) ? json.value : [];
-
-  items.forEach((item: TSharePointItem): void => {
-    const itemId: number = getNumberValue(item, ['Id', 'ID']);
-    const etag: string | undefined = getODataEtag(item);
-    const resolvedProductCode: string = getStringValue(item, ['ProductCode']);
-
-    if (!itemId || !etag || !resolvedProductCode) {
-      return;
-    }
-
-    snapshotMap.set(resolvedProductCode.trim().toUpperCase(), {
-      itemId,
-      productCode: resolvedProductCode,
-      stock: getNumberValue(item, ['Stock'], 0),
-      etag
-    });
-  });
-
-  return snapshotMap;
-}
-
+/** Cộng trả tồn kho đã trừ. Phần chưa hoàn được đã ghi vào bảng log để admin xử lý. */
 export async function restoreStockDeductions(
   siteUrl: string,
   spHttpClient: SPHttpClient,
-  deductions: IAppliedStockDeduction[]
+  deductions: IAppliedStockDeduction[],
+  context?: IStockOperationContext
 ): Promise<void> {
   if (!deductions.length) {
     return;
   }
 
-  await Promise.all(
-    deductions.map((deduction: IAppliedStockDeduction) =>
-      updateAssetStock({
-        siteUrl,
-        spHttpClient,
-        assetItemId: String(deduction.itemId),
-        nextStock: deduction.previousStock
-      }).catch((rollbackError: Error) => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể hoàn tác tồn kho cho sản phẩm', deduction.productCode, rollbackError);
-      })
-    )
-  );
-}
-
-async function batchDeductAssetStockWithEtag(options: {
-  siteUrl: string;
-  spHttpClient: SPHttpClient;
-  deductions: Array<{
-    snapshot: IAssetStockSnapshot;
-    quantity: number;
-  }>;
-}): Promise<IAppliedStockDeduction[]> {
-  if (!options.deductions.length) {
-    return [];
-  }
-
-  const operations: IAssetImportOperation[] = options.deductions.map(
-    (deduction: { snapshot: IAssetStockSnapshot; quantity: number }) => {
-      if (deduction.quantity <= 0) {
-        throw new Error('Số lượng trừ tồn không hợp lệ.');
-      }
-
-      if (deduction.snapshot.stock < deduction.quantity) {
-        throw new StockReservationError('INSUFFICIENT', [deduction.snapshot.productCode]);
-      }
-
-      return {
-        type: 'update',
-        productCode: deduction.snapshot.productCode,
-        itemId: deduction.snapshot.itemId,
-        etag: deduction.snapshot.etag,
-        payload: {
-          Stock: deduction.snapshot.stock - deduction.quantity
-        }
-      };
-    }
-  );
-
-  const batchResult = await executeSharePointBatch(
-    options.siteUrl,
-    options.spHttpClient,
-    LST_SAN_PHAM,
-    operations
-  );
-
-  if (batchResult.failedCount === 0) {
-    return options.deductions.map(
-      (deduction: { snapshot: IAssetStockSnapshot; quantity: number }) => ({
-        itemId: deduction.snapshot.itemId,
-        productCode: deduction.snapshot.productCode,
-        previousStock: deduction.snapshot.stock,
-        deductedQuantity: deduction.quantity
-      })
-    );
-  }
-
-  const appliedDeductions: IAppliedStockDeduction[] = [];
-
-  batchResult.operationSuccess.forEach((isSuccess: boolean, index: number) => {
-    if (!isSuccess) {
-      return;
-    }
-
-    const deduction: { snapshot: IAssetStockSnapshot; quantity: number } = options.deductions[index];
-
-    appliedDeductions.push({
-      itemId: deduction.snapshot.itemId,
-      productCode: deduction.snapshot.productCode,
-      previousStock: deduction.snapshot.stock,
-      deductedQuantity: deduction.quantity
-    });
+  const result: IStockChangeResult = await applyStockChanges({
+    siteUrl,
+    spHttpClient,
+    changes: deductions.map((deduction: IAppliedStockDeduction): IStockChange => ({
+      productCode: deduction.productCode,
+      delta: deduction.deductedQuantity
+    })),
+    action: 'Hoàn tồn do đặt hàng lỗi',
+    operationId: context ? context.operationId : createOperationId(),
+    orderId: context ? context.orderId : undefined
   });
 
-  const hasConflict: boolean = batchResult.statusCodes.some((statusCode: number) => statusCode === 412);
-
-  if (hasConflict) {
-    await restoreStockDeductions(options.siteUrl, options.spHttpClient, appliedDeductions);
-    throw new StockReservationError('CONFLICT');
+  if (result.notApplied.length || result.unresolved.length) {
+    // eslint-disable-next-line no-console
+    console.error('Không thể hoàn tác đủ tồn kho', result.notApplied.concat(result.unresolved));
   }
-
-  await restoreStockDeductions(options.siteUrl, options.spHttpClient, appliedDeductions);
-  throw new Error(batchResult.errors.join(' ') || 'Không thể cập nhật tồn kho sản phẩm.');
 }
 
 export async function reserveStockForOrder(options: IReserveStockForOrderOptions): Promise<IReserveStockForOrderResult> {
-  const productCodes: string[] = options.items.map((item: IStockReservationItem) => item.productCode);
-  const snapshotMap: Map<string, IAssetStockSnapshot> = await getAssetStockSnapshots(
-    options.siteUrl,
-    options.spHttpClient,
-    productCodes
-  );
-  const pendingDeductions: Array<{
-    snapshot: IAssetStockSnapshot;
-    quantity: number;
-    displayName: string;
-  }> = [];
-
-  try {
-    for (let index: number = 0; index < options.items.length; index += 1) {
-      const reservationItem: IStockReservationItem = options.items[index];
-      const snapshot: IAssetStockSnapshot | undefined = snapshotMap.get(reservationItem.productCode.trim().toUpperCase());
-      const displayName: string = reservationItem.assetName || reservationItem.productCode;
-
-      if (!snapshot) {
-        throw new StockReservationError('INSUFFICIENT', [displayName]);
-      }
-
-      if (snapshot.stock < reservationItem.quantity) {
-        throw new StockReservationError('INSUFFICIENT', [displayName]);
-      }
-
-      pendingDeductions.push({
-        snapshot,
-        quantity: reservationItem.quantity,
-        displayName
-      });
-    }
-
-    const deductions: IAppliedStockDeduction[] = await batchDeductAssetStockWithEtag({
-      siteUrl: options.siteUrl,
-      spHttpClient: options.spHttpClient,
-      deductions: pendingDeductions
-    });
-
-    return {
-      deductions
-    };
-  } catch (error) {
-    if (error instanceof StockReservationError) {
-      throw error;
-    }
-
-    throw error;
-  }
-}
-
-export async function updateAssetStock(options: IUpdateAssetStockOptions): Promise<void> {
-  const assetItemId: number = Number(options.assetItemId);
-
-  if (!assetItemId) {
-    throw new Error('Asset item id không hợp lệ.');
+  if (options.items.some((item: IStockReservationItem) => !(item.quantity > 0))) {
+    throw new Error('Số lượng trừ tồn không hợp lệ.');
   }
 
-  await updateListItemById(options.siteUrl, options.spHttpClient, LST_SAN_PHAM, assetItemId, {
-    Stock: options.nextStock
+  const operationId: string = options.operationId || createOperationId();
+  const result: IStockChangeResult = await applyStockChanges({
+    siteUrl: options.siteUrl,
+    spHttpClient: options.spHttpClient,
+    changes: options.items.map((item: IStockReservationItem): IStockChange => ({
+      productCode: item.productCode,
+      delta: -item.quantity
+    })),
+    action: 'Trừ tồn khi đặt hàng',
+    operationId
   });
+  const deductions: IAppliedStockDeduction[] = result.applied.map(
+    (change: IAppliedStockChange): IAppliedStockDeduction => ({
+      itemId: change.itemId,
+      productCode: change.productCode,
+      previousStock: change.previousStock,
+      deductedQuantity: -change.delta
+    })
+  );
+
+  if (deductions.length === options.items.length) {
+    return { deductions };
+  }
+
+  await restoreStockDeductions(options.siteUrl, options.spHttpClient, deductions, { operationId });
+
+  if (result.insufficient.length) {
+    throw new StockReservationError(
+      'INSUFFICIENT',
+      options.items
+        .filter((item: IStockReservationItem) => result.insufficient.indexOf(item.productCode) >= 0)
+        .map((item: IStockReservationItem) => item.assetName || item.productCode)
+    );
+  }
+
+  if (result.lastError) {
+    throw result.lastError;
+  }
+
+  throw new StockReservationError('CONFLICT');
 }
 
-export async function rollbackTransactionOrder(options: IRollbackTransactionOrderOptions): Promise<void> {
-  const escapedOrderId: string = escapeODataValue(options.orderId);
-  const orderDetailItems: TSharePointItem[] = await getListItems(
+async function getOrderItemIds(options: IRollbackTransactionOrderOptions, listTitle: string): Promise<number[]> {
+  const items: TSharePointItem[] = await getListItems(
     options.siteUrl,
     options.spHttpClient,
-    LST_CHI_TIET_DON_HANG,
+    listTitle,
     ['Id', 'OrderId'],
-    "OrderId eq '" + escapedOrderId + "'"
+    "OrderId eq '" + escapeODataValue(options.orderId) + "'"
   );
-  const orderHeaders: TSharePointItem[] = await getListItems(
+
+  return items.map((item: TSharePointItem) => getNumberValue(item, ['Id', 'ID'])).filter((id: number) => id > 0);
+}
+
+/**
+ * Dọn đơn tạo dở (đưa vào Thùng rác). Trả về true khi chắc chắn không còn dòng nào của đơn,
+ * lúc đó mới được hoàn tồn kho; nếu không, hoàn tồn có thể gây bán vượt.
+ */
+export async function removeIncompleteOrder(options: IRollbackTransactionOrderOptions): Promise<boolean> {
+  const listTitles: string[] = [LST_DON_HANG, LST_CHI_TIET_DON_HANG];
+
+  for (let attempt: number = 0; attempt < MAX_CLEANUP_ATTEMPTS; attempt += 1) {
+    await sleep(CLEANUP_DELAY_MS);
+
+    try {
+      let remaining: number = 0;
+
+      for (let index: number = 0; index < listTitles.length; index += 1) {
+        const ids: number[] = await getOrderItemIds(options, listTitles[index]);
+        remaining += ids.length;
+
+        await executeSharePointBatch(
+          options.siteUrl,
+          options.spHttpClient,
+          listTitles[index],
+          ids.map((itemId: number): IAssetImportOperation => ({ type: 'recycle', productCode: '', itemId, payload: {} }))
+        );
+      }
+
+      if (!remaining) {
+        return true;
+      }
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('Không thể dọn đơn tạo dở', error);
+    }
+  }
+
+  return false;
+}
+
+export interface IDeleteOrderResult {
+  restoredStock: Array<{ productCode: string; quantity: number }>;
+  unresolvedStock: Array<{ productCode: string; quantity: number }>;
+}
+
+function toReturnedStock(changes: IStockChange[]): Array<{ productCode: string; quantity: number }> {
+  return changes.map((change: IStockChange) => ({ productCode: change.productCode, quantity: change.delta }));
+}
+
+/**
+ * Xóa đơn chưa thanh toán rồi hoàn tồn kho.
+ * Xóa đầu đơn trước để hai admin cùng xóa một đơn thì chỉ một người hoàn tồn được.
+ */
+export async function deleteUnpaidTransactionOrder(
+  options: IRollbackTransactionOrderOptions
+): Promise<IDeleteOrderResult> {
+  const operationId: string = createOperationId();
+  const addLog = (result: TAuditResult, detail?: string): void =>
+    writeAuditLog(options.siteUrl, options.spHttpClient, [
+      { operationId, action: 'Xóa đơn', result, orderId: options.orderId, detail }
+    ]);
+  // Đơn có thể đã bị sửa ở máy khác: hoàn tồn theo chi tiết hiện có trên SharePoint, không theo dữ liệu trên màn hình.
+  const orderItems: IUserTransactionLineRecord[] =
+    buildDetailMap(await getOrderDetailItemsByOrderIds(options.siteUrl, options.spHttpClient, [options.orderId]))[
+      options.orderId
+    ] || [];
+  const headers: TSharePointItem[] = await getListItems(
     options.siteUrl,
     options.spHttpClient,
     LST_DON_HANG,
-    ['Id', 'OrderId'],
-    "OrderId eq '" + escapedOrderId + "'"
+    ['Id', 'OrderId', 'PaymentStatus'],
+    "OrderId eq '" + escapeODataValue(options.orderId) + "'"
   );
 
-  await Promise.all(
-    orderDetailItems.map((item: TSharePointItem) =>
-      deleteListItemById(options.siteUrl, options.spHttpClient, LST_CHI_TIET_DON_HANG, getNumberValue(item, ['Id']))
-    )
-  );
-
-  await Promise.all(
-    orderHeaders.map((item: TSharePointItem) =>
-      deleteListItemById(options.siteUrl, options.spHttpClient, LST_DON_HANG, getNumberValue(item, ['Id']))
-    )
-  );
-}
-
-export async function deleteUnpaidTransactionOrder(options: IDeleteUnpaidTransactionOrderOptions): Promise<void> {
-  const stockDeltaByProductCode: Record<string, number> = {};
-
-  options.orderItems.forEach((item: IUserTransactionLineRecord): void => {
-    const productCode: string = (item.productCode || '').trim();
-
-    if (!productCode) {
-      return;
-    }
-
-    stockDeltaByProductCode[productCode] = (stockDeltaByProductCode[productCode] || 0) + item.quantity;
-  });
-
-  const productCodes: string[] = Object.keys(stockDeltaByProductCode);
-
-  if (productCodes.length) {
-    const filterQuery: string = buildOrFilter('ProductCode', productCodes);
-    const assetItems: TSharePointItem[] = await getListItems(
-      options.siteUrl,
-      options.spHttpClient,
-      LST_SAN_PHAM,
-      ['Id', 'ProductCode', 'Stock'],
-      filterQuery
-    );
-    const assetIdByProductCode: Record<string, number> = {};
-    const assetStockByProductCode: Record<string, number> = {};
-
-    assetItems.forEach((item: TSharePointItem): void => {
-      const productCode: string = getStringValue(item, ['ProductCode']);
-      const itemId: number = getNumberValue(item, ['Id']);
-      const stock: number = getNumberValue(item, ['Stock']);
-
-      if (!productCode || !itemId) {
-        return;
-      }
-
-      assetIdByProductCode[productCode] = itemId;
-      assetStockByProductCode[productCode] = stock;
-    });
-
-    await Promise.all(
-      productCodes.map((productCode: string): Promise<void> => {
-        const assetItemId: number | undefined = assetIdByProductCode[productCode];
-
-        if (!assetItemId) {
-          return Promise.resolve();
-        }
-
-        const currentStock: number = assetStockByProductCode[productCode] || 0;
-        const restockAmount: number = stockDeltaByProductCode[productCode];
-        const nextStock: number = Math.max(currentStock + restockAmount, 0);
-
-        return updateAssetStock({
-          siteUrl: options.siteUrl,
-          spHttpClient: options.spHttpClient,
-          assetItemId: String(assetItemId),
-          nextStock
-        });
-      })
-    );
+  if (!headers.length) {
+    throw new Error('Đơn hàng không còn tồn tại.');
   }
 
-  await rollbackTransactionOrder({
+  if (headers.some((item: TSharePointItem) => getStringValue(item, ['PaymentStatus']) === 'Đã thanh toán')) {
+    throw new Error('Đơn hàng đã được xác nhận thanh toán.');
+  }
+
+  try {
+    for (let index: number = 0; index < headers.length; index += 1) {
+      await deleteListItemById(
+        options.siteUrl,
+        options.spHttpClient,
+        LST_DON_HANG,
+        getNumberValue(headers[index], ['Id'])
+      );
+    }
+  } catch (error) {
+    addLog('Cần kiểm tra', 'Lỗi khi xóa đầu đơn, chưa hoàn tồn kho.');
+    throw error;
+  }
+
+  try {
+    const detailIds: number[] = await getOrderItemIds(options, LST_CHI_TIET_DON_HANG);
+    await Promise.all(
+      detailIds.map((itemId: number) =>
+        deleteListItemById(options.siteUrl, options.spHttpClient, LST_CHI_TIET_DON_HANG, itemId)
+      )
+    );
+    addLog('Thành công');
+  } catch (error) {
+    // Đầu đơn đã xóa nên đơn không còn hiệu lực: vẫn phải hoàn tồn kho.
+    // eslint-disable-next-line no-console
+    console.error('Không thể xóa hết chi tiết đơn hàng', error);
+    addLog('Cần kiểm tra', 'Đã xóa đầu đơn nhưng còn sót chi tiết đơn.');
+  }
+
+  const quantityByProductCode: Record<string, number> = {};
+
+  orderItems.forEach((item: IUserTransactionLineRecord): void => {
+    const productCode: string = (item.productCode || '').trim();
+
+    if (productCode && item.quantity > 0) {
+      quantityByProductCode[productCode] = (quantityByProductCode[productCode] || 0) + item.quantity;
+    }
+  });
+
+  const result: IStockChangeResult = await applyStockChanges({
     siteUrl: options.siteUrl,
     spHttpClient: options.spHttpClient,
+    changes: Object.keys(quantityByProductCode).map((productCode: string): IStockChange => ({
+      productCode,
+      delta: quantityByProductCode[productCode]
+    })),
+    action: 'Hoàn tồn do xóa đơn',
+    operationId,
     orderId: options.orderId
   });
+
+  return {
+    restoredStock: toReturnedStock(result.applied),
+    unresolvedStock: toReturnedStock(result.notApplied.concat(result.unresolved))
+  };
 }

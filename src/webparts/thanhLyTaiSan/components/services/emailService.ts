@@ -1,8 +1,15 @@
+import type { IOrderDetail, IOrderItem } from '../orderDetail/types';
+
+/** Phải khớp với các nhánh Switch của flow TLTS_SendMail. */
+export type TOrderEmailType = 'TaoDonHang' | 'XacNhanThanhToan' | 'XacNhanBanGiao';
+
 export interface IEmailProduct {
   productName: string;
   variant: string;
   quantity: number;
   price: number;
+  /** Chỉ là link công khai; để trống thì email hiện ô nền thay ảnh. */
+  imageUrl: string;
 }
 
 export interface IEmailOrder {
@@ -13,7 +20,8 @@ export interface IEmailOrder {
 
 export interface ISendEmailOptions {
   recipient: string;
-  type: string;
+  buyerName: string;
+  type: TOrderEmailType;
   order: IEmailOrder;
   products: IEmailProduct[];
 }
@@ -63,4 +71,48 @@ export async function sendEmail(webhookUrl: string, options: ISendEmailOptions):
   if (!response.ok) {
     throw new Error('Failed to send email via Power Automate: ' + String(response.status));
   }
+}
+
+/** Ảnh trong SharePoint cần đăng nhập nên không hiện được trong email: chỉ gửi link https công khai. */
+export function getPublicImageUrl(imageUrl: string): string {
+  const normalizedUrl: string = (imageUrl || '').trim();
+
+  if (!/^https:\/\/[^\s"'<>]+$/i.test(normalizedUrl) || /^https:\/\/[^/?#]*\.sharepoint\.com([:/?#]|$)/i.test(normalizedUrl)) {
+    return '';
+  }
+
+  return normalizedUrl;
+}
+
+/** Gửi email về đơn hàng ở nền: lỗi gửi email không được làm hỏng thao tác chính. */
+export function sendOrderEmail(
+  webhookUrl: string | undefined,
+  type: TOrderEmailType,
+  recipient: string | undefined,
+  order: IOrderDetail
+): void {
+  if (!recipient) {
+    return;
+  }
+
+  sendEmail(webhookUrl || '', {
+    recipient,
+    buyerName: order.buyerName,
+    type,
+    order: {
+      orderCode: order.orderCode,
+      orderDateTime: order.purchaseDate,
+      totalAmount: order.totalAmount
+    },
+    products: order.items.map((item: IOrderItem): IEmailProduct => ({
+      productName: item.assetName,
+      variant: item.condition,
+      quantity: item.quantity,
+      price: item.unitPrice,
+      imageUrl: getPublicImageUrl(item.imageUrl)
+    }))
+  }).catch((emailError: Error): void => {
+    // eslint-disable-next-line no-console
+    console.error('Không thể gửi email ' + type + ' cho đơn ' + order.orderCode, emailError);
+  });
 }

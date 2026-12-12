@@ -82,7 +82,7 @@ export function AdminTransactionExportDialog(props: IAdminTransactionExportDialo
       }}
       primaryAction={{
         label: 'Xuất giao dịch',
-        loadingLabel: 'Đang xuất...',
+        loadingLabel: isExporting ? 'Đang xuất...' : undefined,
         onClick: (): void => {
           handleExport().catch(() => {
             // handled in catch

@@ -44,6 +44,21 @@ function buildBatchRequestBody(
       return;
     }
 
+    // recycle() đưa item vào Thùng rác thay vì xóa vĩnh viễn như DELETE.
+    if (operation.type === 'recycle') {
+      parts.push(
+        '--' +
+          boundary +
+          '\r\nContent-Type: application/http\r\nContent-Transfer-Encoding: binary\r\n\r\nPOST ' +
+          baseUrl +
+          listPath +
+          '(' +
+          String(operation.itemId) +
+          ')/recycle() HTTP/1.1\r\nAccept: application/json;odata.metadata=none\r\n\r\n\r\n'
+      );
+      return;
+    }
+
     parts.push(
       '--' +
         boundary +
@@ -110,7 +125,7 @@ function parseBatchResponseBody(responseText: string, operationCount: number): I
   };
 }
 
-async function sleep(milliseconds: number): Promise<void> {
+export async function sleep(milliseconds: number): Promise<void> {
   return new Promise((resolve: () => void) => {
     window.setTimeout(resolve, milliseconds);
   });

@@ -1,0 +1,34 @@
+@import '../../styles/liquidation-theme';
+
+.text {
+  margin: 0 0 10px;
+  font-size: $mag-font-meta;
+  line-height: 1.6;
+  color: $mag-text-body;
+}
+
+.warningList,
+.errorList {
+  margin: 0 0 12px;
+  padding-left: 18px;
+  font-size: $mag-font-meta;
+  line-height: 1.6;
+  color: $mag-status-error-text;
+}
+
+.confirmField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: $mag-font-meta;
+  color: $mag-text-body;
+}
+
+.input {
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid $mag-border-input;
+  border-radius: $mag-radius-md;
+  background: $mag-surface-card;
+  color: $mag-text-body;
+}

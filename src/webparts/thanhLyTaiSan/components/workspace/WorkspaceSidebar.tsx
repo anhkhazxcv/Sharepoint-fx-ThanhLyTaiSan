@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { NavLink } from 'react-router-dom';
-import { FiBox, FiChevronLeft, FiChevronRight, FiFileText, FiList, FiShield, FiShoppingCart } from 'react-icons/fi';
+import { FiBox, FiChevronLeft, FiChevronRight, FiClock, FiFileText, FiList, FiShield, FiShoppingCart } from 'react-icons/fi';
 import logoMag from '../../assets/logoMAG.png';
 import { ROUTE_PATHS } from './routePaths';
 import styles from '../OrderWorkspace.module.scss';
@@ -8,6 +8,7 @@ import styles from '../OrderWorkspace.module.scss';
 export interface IWorkspaceSidebarProps {
   isSidebarCollapsed: boolean;
   hasAdminRole: boolean;
+  cartCount: number;
   ordersCount: number;
   adminOrdersCount: number;
   userDisplayName: string;
@@ -86,15 +87,19 @@ export function WorkspaceSidebar(props: IWorkspaceSidebarProps): React.ReactElem
           to={ROUTE_PATHS.cart}
           end
           className={({ isActive }): string => menuButtonClassName(isActive)}
-          aria-label="Giỏ hàng"
-          title="Giỏ hàng"
+          aria-label={'Giỏ hàng ' + String(props.cartCount)}
+          title={'Giỏ hàng (' + String(props.cartCount) + ')'}
         >
           <span className={styles.menuIcon} aria-hidden="true">
             <FiShoppingCart className={styles.menuIconSvg} size={18} />
+            {props.isSidebarCollapsed && (
+              <MenuCountBadge count={props.cartCount} isSidebarCollapsed={props.isSidebarCollapsed} />
+            )}
           </span>
           {!props.isSidebarCollapsed && (
             <span className={styles.menuText}>
               <span className={styles.menuLabel}>Giỏ hàng</span>
+              <MenuCountBadge count={props.cartCount} isSidebarCollapsed={props.isSidebarCollapsed} />
             </span>
           )}
         </NavLink>
@@ -156,6 +161,22 @@ export function WorkspaceSidebar(props: IWorkspaceSidebarProps): React.ReactElem
                 <span className={styles.menuText}>
                   <span className={styles.menuLabel}>Quản lý giao dịch</span>
                   <MenuCountBadge count={props.adminOrdersCount} isSidebarCollapsed={props.isSidebarCollapsed} />
+                </span>
+              )}
+            </NavLink>
+
+            <NavLink
+              to={ROUTE_PATHS.adminAuditLog}
+              className={({ isActive }): string => menuButtonClassName(isActive)}
+              aria-label="Nhật ký"
+              title="Nhật ký"
+            >
+              <span className={styles.menuIcon} aria-hidden="true">
+                <FiClock className={styles.menuIconSvg} size={18} />
+              </span>
+              {!props.isSidebarCollapsed && (
+                <span className={styles.menuText}>
+                  <span className={styles.menuLabel}>Nhật ký</span>
                 </span>
               )}
             </NavLink>

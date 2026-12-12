@@ -1,12 +1,14 @@
 import * as React from 'react';
 import type { IOrderDetail } from './types';
 import { formatCurrency, formatDate } from './utils/format';
+import { getOrderQuantity } from './utils/orderQuantity';
 import { AppButton, DataTable, EmptyState, PageHeader, StatusBadge, getStatusBadgeVariantFromOrderStatus, type IDataTableColumn } from '../common';
 import styles from './OrderListPage.module.scss';
 
 export interface IOrderListPageProps {
   orders: IOrderDetail[];
   onOpenOrder: (order: IOrderDetail) => void;
+  onBrowseAssets: () => void;
 }
 
 export function OrderListPage(props: IOrderListPageProps): React.ReactElement {
@@ -27,6 +29,11 @@ export function OrderListPage(props: IOrderListPageProps): React.ReactElement {
         key: 'purchaseDate',
         header: 'Ngày mua',
         render: (order: IOrderDetail) => formatDate(order.purchaseDate)
+      },
+      {
+        key: 'quantity',
+        header: 'Số lượng',
+        render: (order: IOrderDetail) => getOrderQuantity(order)
       },
       {
         key: 'totalAmount',
@@ -71,7 +78,9 @@ export function OrderListPage(props: IOrderListPageProps): React.ReactElement {
       <section className={styles.page}>
         <EmptyState
           title="Chưa có đơn hàng nào"
-          description="Đơn được tạo từ màn đăng ký sẽ xuất hiện trong tab này."
+          description="Đơn mua của bạn sẽ xuất hiện tại đây sau khi tạo từ giỏ hàng."
+          actionLabel="Xem tài sản đang bán"
+          onAction={props.onBrowseAssets}
         />
       </section>
     );
@@ -80,8 +89,8 @@ export function OrderListPage(props: IOrderListPageProps): React.ReactElement {
   return (
     <section className={styles.card}>
       <PageHeader
-        title="Danh sách đơn hàng chờ thanh toán / bàn giao"
-        subtitle="Tổng số đơn đang theo dõi"
+        title="Đơn hàng của tôi"
+        subtitle="Theo dõi tình trạng thanh toán và bàn giao các đơn đã đăng ký."
         meta={<span className={styles.summaryChip}>{props.orders.length} đơn</span>}
       />
 
@@ -112,6 +121,10 @@ export function OrderListPage(props: IOrderListPageProps): React.ReactElement {
               <div className={styles.mobileRow}>
                 <span className={styles.mobileLabel}>Ngày mua</span>
                 <strong>{formatDate(order.purchaseDate)}</strong>
+              </div>
+              <div className={styles.mobileRow}>
+                <span className={styles.mobileLabel}>Số lượng</span>
+                <strong>{getOrderQuantity(order)}</strong>
               </div>
               <div className={styles.mobileRow}>
                 <span className={styles.mobileLabel}>Tổng tiền</span>

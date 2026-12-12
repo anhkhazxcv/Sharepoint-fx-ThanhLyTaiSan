@@ -1,19 +1,26 @@
 import * as React from 'react';
 import { FiImage } from 'react-icons/fi';
+import { LuFlame } from 'react-icons/lu';
 import type { IAssetItem } from './types';
 import { formatCurrency } from './utils/format';
+import { getAssetDiscount, type IAssetDiscount } from './utils/assetPrice';
 import { AppButton, StatusBadge, type TStatusBadgeVariant } from './common';
 import styles from './AssetCard.module.scss';
 
 export interface IAssetCardProps {
   asset: IAssetItem;
-  quantityValue: string;
+  /** Chưa nhập thì dùng số lượng đang có trong giỏ, hoặc 1. */
+  quantityValue?: string;
+  cartQuantity: number;
   errorMessage?: string;
   remainingLimit: number;
   isSubmitting?: boolean;
+  /** Đang thêm tài sản khác: tạm khóa nút để không vượt hạn mức do giỏ chưa kịp cập nhật. */
+  isAddBlocked?: boolean;
   isStopSellingEnabled?: boolean;
   onQuantityChange: (assetId: string, value: string) => void;
   onAddToCart: (asset: IAssetItem) => void;
+  onBuyNow: (asset: IAssetItem) => void;
 }
 
 function formatDate(value: string): string {
@@ -100,11 +107,10 @@ function truncateText(value: string, maxLength: number): string {
 
 interface IConditionPreviewProps {
   condition: string;
-  isSoldOut: boolean;
 }
 
 function ConditionPreview(props: IConditionPreviewProps): React.ReactElement {
-  const [isModalOpen, setIsModalOpen] = React.useState<boolean>(false);
+  const [isExpanded, setIsExpanded] = React.useState<boolean>(false);
   const conditionText: string = props.condition.trim() || 'Chưa cập nhật';
   const hasLongCondition: boolean = conditionText.length > 80;
   const previewText: string = hasLongCondition ? truncateText(conditionText, 80) : conditionText;
@@ -115,46 +121,18 @@ function ConditionPreview(props: IConditionPreviewProps): React.ReactElement {
         <span className={styles.conditionLabel}>Tình trạng</span>
         <span className={styles.conditionBadge} title={conditionText}>{getShortConditionLabel(conditionText)}</span>
       </div>
-      <p className={styles.conditionText} title={conditionText}>
-        {previewText}
-        {hasLongCondition && (
-          <>
-            {' '}
-            <button
-              type="button"
-              className={styles.inlineButton}
-              onClick={() => setIsModalOpen(true)}
-              disabled={props.isSoldOut}
-            >
-              Xem thêm
-            </button>
-          </>
-        )}
+      <p className={`${styles.conditionText} ${isExpanded ? styles.conditionTextExpanded : ''}`} title={conditionText}>
+        {isExpanded ? conditionText : previewText}
       </p>
-
-      {isModalOpen && (
-        <div className={styles.modalOverlay} role="presentation" onClick={() => setIsModalOpen(false)}>
-          <div
-            className={styles.modalPanel}
-            role="dialog"
-            aria-modal="true"
-            aria-label="Chi tiết tình trạng tài sản"
-            onClick={(event: React.MouseEvent<HTMLDivElement>) => event.stopPropagation()}
-          >
-            <div className={styles.modalHeader}>
-              <strong>Tình trạng tài sản</strong>
-              <button
-                type="button"
-                className={styles.modalCloseButton}
-                onClick={() => setIsModalOpen(false)}
-                aria-label="Đóng"
-              >
-                ×
-              </button>
-            </div>
-            <p className={styles.modalText}>{conditionText}</p>
-          </div>
-        </div>
+      {hasLongCondition && (
+        <button
+          type="button"
+          className={`${styles.inlineButton} ${styles.conditionToggle}`}
+          aria-expanded={isExpanded}
+          onClick={() => setIsExpanded(!isExpanded)}
+        >
+          {isExpanded ? 'Thu gọn' : 'Xem thêm'}
+        </button>
       )}
     </div>
   );
@@ -196,9 +174,21 @@ interface IQuantitySelectorProps {
   isSubmitting?: boolean;
   isSoldOut: boolean;
   isActionDisabled: boolean;
+  isBuyNowDisabled: boolean;
+  cartQuantity: number;
   isStopSellingEnabled?: boolean;
   onQuantityChange: (assetId: string, value: string) => void;
   onAddToCart: (asset: IAssetItem) => void;
+  onBuyNow: (asset: IAssetItem) => void;
+}
+
+// Thêm vào giỏ là ghi đè số lượng cũ, nên nhãn nút phải cho biết tài sản đã có trong giỏ.
+function getActionLabel(cartQuantity: number, quantityValue: string): string {
+  if (cartQuantity <= 0) {
+    return 'Thêm vào giỏ';
+  }
+
+  return Number(quantityValue) === cartQuantity ? 'Đã trong giỏ' : 'Cập nhật giỏ';
 }
 
 function QuantitySelector(props: IQuantitySelectorProps): React.ReactElement {
@@ -238,28 +228,36 @@ function QuantitySelector(props: IQuantitySelectorProps): React.ReactElement {
               Đang thêm
             </>
           ) : (
-            'Đăng ký mua'
+            getActionLabel(props.cartQuantity, props.quantityValue)
           )}
         </AppButton>
       </div>
+
+      <AppButton variant="secondary" disabled={props.isBuyNowDisabled} onClick={() => props.onBuyNow(props.asset)}>
+        Mua ngay
+      </AppButton>
 
       {props.isSoldOut ? (
         <span className={styles.helperText}>Sản phẩm đã hết hàng.</span>
       ) : isStopSelling ? (
         <span className={styles.helperText}>Hệ thống đã tạm dừng đăng ký mua.</span>
       ) : props.remainingLimit === 0 ? (
-        <span className={styles.helperText}>Bạn đã đạt giới hạn mua tối đa.</span>
+        <span className={styles.helperText}>Bạn đã dùng hết hạn mức mua (tính cả giỏ hàng).</span>
       ) : props.errorMessage ? (
         <span className={styles.errorText}>{props.errorMessage}</span>
       ) : (
-        <span className={styles.helperText}>Tối đa {maxQuantity} sản phẩm</span>
+        <span className={styles.helperText}>
+          {props.cartQuantity > 0 && <strong>Trong giỏ: {props.cartQuantity} · </strong>}
+          Tối đa {maxQuantity} sản phẩm
+        </span>
       )}
     </div>
   );
 }
 
 function AssetCardComponent(props: IAssetCardProps): React.ReactElement {
-  const { asset, quantityValue, errorMessage, remainingLimit, isSubmitting, isStopSellingEnabled, onQuantityChange, onAddToCart } = props;
+  const { asset, cartQuantity, errorMessage, remainingLimit, isSubmitting, isStopSellingEnabled, onQuantityChange, onAddToCart } = props;
+  const quantityValue: string = props.quantityValue === undefined ? String(cartQuantity || 1) : props.quantityValue;
   const [isImageBroken, setIsImageBroken] = React.useState<boolean>(false);
   const [isImageLoaded, setIsImageLoaded] = React.useState<boolean>(false);
   const hasImage: boolean = !!asset.imageUrl;
@@ -273,10 +271,12 @@ function AssetCardComponent(props: IAssetCardProps): React.ReactElement {
     parsedQuantity > 0 &&
     parsedQuantity <= asset.quantity &&
     parsedQuantity <= remainingLimit;
-  const isActionDisabled: boolean =
-    !!isStopSellingEnabled || isSoldOut || !hasValidQuantity || !!errorMessage || remainingLimit === 0 || !!isSubmitting;
+  const isBuyNowDisabled: boolean =
+    !!isStopSellingEnabled || isSoldOut || !hasValidQuantity || !!errorMessage || remainingLimit === 0 || !!isSubmitting || !!props.isAddBlocked;
+  const isActionDisabled: boolean = isBuyNowDisabled || parsedQuantity === cartQuantity;
 
   const isFreePrice: boolean = asset.price === 0;
+  const discount: IAssetDiscount | undefined = getAssetDiscount(asset.priceBefore, asset.price);
 
   React.useEffect(() => {
     setIsImageBroken(false);
@@ -309,11 +309,14 @@ function AssetCardComponent(props: IAssetCardProps): React.ReactElement {
         </div>
 
         {isSoldOut && <div className={styles.soldOutOverlay} aria-hidden="true" />}
+        {discount && (
+          <span className={styles.discountBadge}>-{discount.percent}%</span>
+        )}
         <StatusBadge
           dot
           label={getStatusLabel(asset)}
           variant={mapAssetStatusVariant(statusVariant)}
-          className={styles.assetStatusBadge}
+          className={`${styles.assetStatusBadge} ${discount ? styles.assetStatusBadgeWithDiscount : ''}`}
         />
       </div>
 
@@ -335,11 +338,25 @@ function AssetCardComponent(props: IAssetCardProps): React.ReactElement {
         </div>
 
         <div className={styles.priceBlock}>
+          {discount && (
+            <div className={styles.originalPriceRow}>
+              <span className={styles.originalPriceLabel}>Giá gốc</span>
+              <span className={styles.originalPriceValue}>{formatCurrency(asset.priceBefore)}</span>
+            </div>
+          )}
           <span className={styles.priceLabel}>Giá thanh lý</span>
-          <strong className={`${styles.price} ${isFreePrice ? styles.priceFree : ''}`}>{formatCurrency(asset.price)}</strong>
+          <strong className={`${styles.price} ${isFreePrice ? styles.priceFree : ''} ${discount ? styles.priceDiscounted : ''}`}>
+            {formatCurrency(asset.price)}
+          </strong>
+          {discount && (
+            <span className={styles.savingsText}>
+              <LuFlame className={styles.savingsIcon} aria-hidden="true" />
+              Tiết kiệm {formatCurrency(discount.savings)} ({discount.percent}%)
+            </span>
+          )}
         </div>
 
-        <ConditionPreview condition={asset.condition} isSoldOut={isSoldOut} />
+        <ConditionPreview condition={asset.condition} />
         <AssetInfoGrid asset={asset} />
       </div>
 
@@ -351,9 +368,12 @@ function AssetCardComponent(props: IAssetCardProps): React.ReactElement {
         isSubmitting={isSubmitting}
         isSoldOut={isSoldOut}
         isActionDisabled={isActionDisabled}
+        isBuyNowDisabled={isBuyNowDisabled}
+        cartQuantity={cartQuantity}
         isStopSellingEnabled={isStopSellingEnabled}
         onQuantityChange={onQuantityChange}
         onAddToCart={onAddToCart}
+        onBuyNow={props.onBuyNow}
       />
     </article>
   );
