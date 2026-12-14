@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { Navigate, Route, Routes, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { AssetLiquidationPage } from './AssetLiquidationPage';
 import { WaitingLiquidationPage } from './WaitingLiquidationPage';
@@ -16,7 +16,7 @@ import {
   handleEditOrder as runEditOrder,
   type IOrderActionsContext
 } from './workspace/orderActions';
-import { ROUTE_PATHS } from './workspace/routePaths';
+import { ROUTE_PATHS, createReturnLocationState, getReturnPath } from './workspace/routePaths';
 import { useWorkspaceData } from './workspace/useWorkspaceData';
 import { WorkspaceCatalogContext } from './workspace/workspaceContexts';
 import { WorkspaceSidebar } from './workspace/WorkspaceSidebar';
@@ -39,6 +39,11 @@ const AdminAssetMonitorPage = React.lazy(async () => {
 const AdminAuditLogPage = React.lazy(async () => {
   const module = await import(/* webpackChunkName: 'admin-audit-log-page' */ './orderDetail/AdminAuditLogPage');
   return { default: module.AdminAuditLogPage };
+});
+
+const AdminPurchasedItemsPage = React.lazy(async () => {
+  const module = await import(/* webpackChunkName: 'admin-purchased-items-page' */ './orderDetail/AdminPurchasedItemsPage');
+  return { default: module.AdminPurchasedItemsPage };
 });
 
 const OrderDetailPage = React.lazy(async () => {
@@ -89,6 +94,7 @@ interface IOrderDetailRouteProps {
 function OrderDetailRoute(props: IOrderDetailRouteProps): React.ReactElement {
   const params = useParams<{ orderId: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const orderDetail: IOrderDetail | undefined = props.orders.filter(
     (order: IOrderDetail) => order.orderId === params.orderId
   )[0];
@@ -121,7 +127,7 @@ function OrderDetailRoute(props: IOrderDetailRouteProps): React.ReactElement {
       onConfirmHandover={props.onConfirmHandover}
       onEditOrder={props.onEditOrder}
       onBack={(): void => {
-        navigate(props.fallbackPath);
+        navigate(getReturnPath(location.state, props.fallbackPath));
       }}
     />
   );
@@ -139,6 +145,7 @@ export interface IOrderWorkspaceProps {
 export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement {
   const workspace = useWorkspaceData(props);
   const navigate = useNavigate();
+  const workspaceLocation = useLocation();
 
   const openBuyerOrder = React.useCallback(
     (order: IOrderDetail): void => {
@@ -149,9 +156,11 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
 
   const openAdminOrder = React.useCallback(
     (order: IOrderDetail): void => {
-      navigate(ROUTE_PATHS.adminOrderDetail(order.orderId));
+      navigate(ROUTE_PATHS.adminOrderDetail(order.orderId), {
+        state: createReturnLocationState(workspaceLocation.pathname, workspaceLocation.search)
+      });
     },
-    [navigate]
+    [navigate, workspaceLocation.pathname, workspaceLocation.search]
   );
 
   const openRegister = React.useCallback((): void => {
@@ -472,6 +481,22 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
                         onDeleteOrder={handleDeleteOrderCallback}
                         isProcessing={workspace.adminActionLoading !== undefined}
                       />
+                    </DataGate>
+                  </RequireAdmin>
+                }
+              />
+              <Route
+                path={ROUTE_PATHS.adminPurchasedItems}
+                element={
+                  <RequireAdmin hasAdminRole={workspace.hasAdminRole} isChecked={workspace.isAdminRoleChecked}>
+                    <DataGate
+                      isLoading={workspace.isLoadingAdminOrders}
+                      errorMessage={workspace.adminOrderLoadError}
+                      hasData={workspace.adminOrders.length > 0}
+                      loadingMessage="Đang tải sản phẩm đã mua..."
+                      onRetry={workspace.reloadAdminOrders}
+                    >
+                      <AdminPurchasedItemsPage orders={workspace.adminOrders} onOpenOrder={openAdminOrder} />
                     </DataGate>
                   </RequireAdmin>
                 }

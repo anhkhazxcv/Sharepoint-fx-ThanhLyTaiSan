@@ -1,0 +1,122 @@
+@import '../../styles/liquidation-theme';
+
+.card {
+  margin: 24px;
+  padding: 24px;
+  background: $mag-surface-card;
+  border: 1px solid $mag-border-default;
+  border-radius: $mag-radius-dialog;
+  box-shadow: $mag-shadow-card;
+}
+
+.kpiGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.filterPanel {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.filterField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filterLabel {
+  font-size: $mag-font-label;
+  font-weight: $mag-weight-bold;
+  color: $mag-text-label;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.input {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid $mag-border-input;
+  border-radius: $mag-radius-md;
+  background: $mag-surface-card;
+  color: $mag-text-body;
+  outline: none;
+
+  &:focus {
+    border-color: $mag-accent-gold;
+    box-shadow: $mag-focus-ring;
+  }
+}
+
+.table {
+  min-width: 1080px;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.assetName {
+  min-width: 200px;
+}
+
+.buyer {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.muted {
+  color: $mag-text-muted;
+  font-size: $mag-font-meta;
+}
+
+.codeButton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $mag-text-accent;
+  font: inherit;
+  font-weight: $mag-weight-bold;
+  text-align: left;
+  text-decoration: underline;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $mag-accent-gold;
+    outline-offset: 2px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .kpiGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filterPanel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .searchField {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 900px) {
+  .card {
+    margin: 16px;
+    padding: 18px;
+  }
+
+  .filterPanel {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,6 +1,16 @@
 import * as React from 'react';
 import { NavLink } from 'react-router-dom';
-import { FiBox, FiChevronLeft, FiChevronRight, FiClock, FiFileText, FiList, FiShield, FiShoppingCart } from 'react-icons/fi';
+import {
+  FiBox,
+  FiChevronLeft,
+  FiChevronRight,
+  FiClock,
+  FiFileText,
+  FiList,
+  FiPackage,
+  FiShield,
+  FiShoppingCart
+} from 'react-icons/fi';
 import logoMag from '../../assets/logoMAG.png';
 import { ROUTE_PATHS } from './routePaths';
 import styles from '../OrderWorkspace.module.scss';
@@ -161,6 +171,22 @@ export function WorkspaceSidebar(props: IWorkspaceSidebarProps): React.ReactElem
                 <span className={styles.menuText}>
                   <span className={styles.menuLabel}>Quản lý giao dịch</span>
                   <MenuCountBadge count={props.adminOrdersCount} isSidebarCollapsed={props.isSidebarCollapsed} />
+                </span>
+              )}
+            </NavLink>
+
+            <NavLink
+              to={ROUTE_PATHS.adminPurchasedItems}
+              className={({ isActive }): string => menuButtonClassName(isActive)}
+              aria-label="Sản phẩm đã mua"
+              title="Sản phẩm đã mua"
+            >
+              <span className={styles.menuIcon} aria-hidden="true">
+                <FiPackage className={styles.menuIconSvg} size={18} />
+              </span>
+              {!props.isSidebarCollapsed && (
+                <span className={styles.menuText}>
+                  <span className={styles.menuLabel}>Sản phẩm đã mua</span>
                 </span>
               )}
             </NavLink>
