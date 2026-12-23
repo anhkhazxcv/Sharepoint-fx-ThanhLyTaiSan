@@ -3,6 +3,10 @@
 
 .thanhLyTaiSan {
   @include magRootScope;
+  // Phủ kín tới đáy trang, tránh lộ nền trắng của SharePoint khi nội dung ngắn
+  display: flex;
+  flex-direction: column;
+  min-height: var(--phvb-available-height, 480px);
   background: $bg-content;
   color: $text-ink;
 }

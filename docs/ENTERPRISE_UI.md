@@ -13,6 +13,7 @@ Hai nhóm người dùng, hai mục tiêu:
 
 Thứ tự cố định từ trên xuống: **tiêu đề → thông báo → số liệu → bộ lọc → thao tác hàng loạt → dữ liệu → phân trang**. Phần nào không cần thì bỏ, không đổi chỗ.
 
+- Khung app phủ kín tới đáy trang SharePoint bằng `--phvb-available-height` (đo ở `hooks/useAvailableHeight.ts`). Không đặt chiều cao cố định hay `100vh` cho trang.
 - Mọi trang dùng `PageHeader`. Tiêu đề **trùng tên trong menu**. Mô tả tối đa một câu.
 - Trang một danh sách: nằm trong một card. Trang ghép nhiều khối (đăng ký, giỏ, chi tiết đơn): tiêu đề nằm trên nền, mỗi khối một card.
 - Trang chi tiết có link quay lại nằm trên tiêu đề (`onBack`), trạng thái và nút xử lý ở bên phải tiêu đề.

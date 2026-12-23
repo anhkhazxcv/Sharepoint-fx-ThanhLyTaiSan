@@ -1,114 +1,57 @@
 @import '../styles/liquidation-theme';
 
 .waitPage {
-  min-height: 480px;
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   justify-content: center;
   padding: $space-5;
-  background: $surface-muted;
 }
 
 .waitCard {
-  width: min(760px, 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $space-3;
+  gap: $space-2;
+  width: min(520px, 100%);
+  padding: $space-6 $space-5;
+  border: 1px solid $border-color;
+  border-radius: $radius-card;
+  background: $surface-card;
   text-align: center;
-  padding: $space-6 $space-6;
-  border: 1px solid $mag-border-default;
-  border-radius: $mag-radius-dialog;
-  background: $mag-surface-card;
 }
 
+// Ảnh gốc rộng 52px: không phóng to hơn để khỏi mờ
 .logo {
-  width: 110px;
+  width: 48px;
   height: auto;
-  object-fit: contain;
+}
+
+.appName {
+  margin: 0;
+  color: $text-ink2;
+  font-size: $font-size-base2;
+  font-weight: $font-weight-semibold;
 }
 
 .title {
-  margin: 0;
-  color: $mag-text-title;
+  margin: $space-2 0 0;
+  color: $text-ink;
   font-size: $font-size-2xl;
-  line-height: 1.25;
-  font-weight: $mag-weight-bold;
-}
-
-.notice {
-  margin: 2px 0 0;
-  color: $mag-text-accent;
-  font-size: $mag-font-title-lg;
-  line-height: 1.3;
-  font-weight: $mag-weight-semibold;
+  font-weight: $font-weight-bold;
+  line-height: $line-height-compact;
 }
 
 .description {
+  max-width: 44ch;
   margin: 0;
-  max-width: 620px;
-  color: $mag-text-muted;
-  font-size: $font-size-lg;
-  line-height: 1.7;
-}
-
-.visualWrap {
-  margin-top: $space-2;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: $space-3;
-}
-
-.clockIcon {
-  width: 58px;
-  height: 58px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: $radius-pill;
-  border: 1px solid $mag-border-input;
-  background: $mag-surface-section;
-}
-
-.clockIcon svg {
-  width: 30px;
-  height: 30px;
-  color: $primary-color;
-}
-
-.spinnerRow {
-  display: flex;
-  align-items: center;
-  gap: $space-2;
-}
-
-.waitSpinner {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid $mag-border-input;
-  border-top-color: $mag-accent-dark;
-  border-radius: $radius-pill;
-  animation: waitSpinnerRotate 0.8s linear infinite;
-  flex-shrink: 0;
-}
-
-.spinnerLabel {
-  color: $mag-text-accent;
-  font-size: $font-size-base2;
-  font-weight: $mag-weight-semibold;
-}
-
-@keyframes waitSpinnerRotate {
-  to {
-    transform: rotate(360deg);
-  }
+  color: $text-ink2;
+  font-size: $font-size-body;
+  line-height: $line-height-body;
 }
 
 .messageBar {
-  width: min(620px, 100%);
-  margin-top: $space-1;
+  width: 100%;
   text-align: left;
 }
 
@@ -117,26 +60,11 @@
 }
 
 .actionRow {
-  margin-top: $space-2;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: $space-2;
-}
-
-@include on-tablet-down {
-  .waitCard {
-    padding: $space-5 $space-5;
-    border-radius: $mag-radius-xl;
-  }
-
-  .title {
-    font-size: $font-size-2xl;
-  }
-
-  .notice {
-    font-size: $font-size-2xl;
-  }
+  margin-top: $space-3;
 }
 
 @include on-mobile {
@@ -145,29 +73,12 @@
   }
 
   .waitCard {
-    padding: $space-4 $space-4;
-    gap: $space-3;
-  }
-
-  .logo {
-    width: 88px;
-  }
-
-  .title {
-    font-size: $font-size-2xl;
-  }
-
-  .notice {
-    font-size: $font-size-2xl;
-  }
-
-  .description {
-    font-size: $font-size-body;
+    padding: $space-5 $space-4;
   }
 
   .actionRow {
-    width: 100%;
     flex-direction: column;
     align-items: stretch;
+    width: 100%;
   }
 }

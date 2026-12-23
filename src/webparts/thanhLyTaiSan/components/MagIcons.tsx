@@ -81,7 +81,6 @@ export const StatusNeutralIcon = createIcon(FaMinusCircle);
 export const StatusDangerIcon = createIcon(FaTimesCircle);
 
 export const StepDoneIcon = createIcon(FaCheck);
-export const WaitingIcon = createIcon(FaClock);
 export const WarningIcon = createIcon(FaExclamationTriangle);
 export const LockedIcon = createIcon(FaLock);
 export const EmptyOrderIcon = createIcon(FaClipboardList);

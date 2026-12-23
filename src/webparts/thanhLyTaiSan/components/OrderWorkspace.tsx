@@ -55,7 +55,11 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
   const cartCount: number = workspace.cartItems.reduce((sum: number, item: ICartItem) => sum + item.quantity, 0);
 
   if (!workspace.canAccessWorkspace && !workspace.hasCheckedStartOrder) {
-    return <LoadingState message="Đang kiểm tra phiên thanh lý..." />;
+    return (
+      <div className={styles.checking}>
+        <LoadingState message="Đang kiểm tra phiên thanh lý..." />
+      </div>
+    );
   }
 
   if (!workspace.canAccessWorkspace) {

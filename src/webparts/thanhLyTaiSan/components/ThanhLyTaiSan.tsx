@@ -2,6 +2,7 @@ import * as React from 'react';
 import { HashRouter } from 'react-router-dom';
 import { createTheme, ThemeProvider } from '@fluentui/react';
 import type { IThanhLyTaiSanProps } from './IThanhLyTaiSanProps';
+import { useAvailableHeight } from './hooks/useAvailableHeight';
 import { OrderWorkspace } from './OrderWorkspace';
 import { ToastProvider } from './ToastProvider';
 import { MAG_FONT_FAMILY } from './magFonts';
@@ -28,10 +29,17 @@ const magFluentTheme = createTheme({
 });
 
 export default function ThanhLyTaiSan(props: IThanhLyTaiSanProps): React.ReactElement<IThanhLyTaiSanProps> {
+  const rootRef = React.useRef<HTMLElement>(null);
+  const availableHeight: number = useAvailableHeight(rootRef);
+
   return (
     <ThemeProvider theme={magFluentTheme}>
       <ToastProvider>
-        <section className={`${styles.thanhLyTaiSan} ${props.hasTeamsContext ? styles.teams : ''}`}>
+        <section
+          ref={rootRef}
+          className={`${styles.thanhLyTaiSan} ${props.hasTeamsContext ? styles.teams : ''}`}
+          style={{ '--phvb-available-height': availableHeight + 'px' } as React.CSSProperties}
+        >
           <HashRouter>
             <OrderWorkspace
               userDisplayName={props.userDisplayName}

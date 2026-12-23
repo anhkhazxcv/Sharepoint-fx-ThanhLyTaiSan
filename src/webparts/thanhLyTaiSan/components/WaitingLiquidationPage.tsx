@@ -1,6 +1,5 @@
 import * as React from 'react';
 import logoMag from '../assets/logoMAG.png';
-import { WaitingIcon } from './MagIcons';
 import { AppButton, ConfirmDialog, NoticeBanner } from './common';
 import styles from './WaitingLiquidationPage.module.scss';
 
@@ -23,30 +22,16 @@ export function WaitingLiquidationPage(props: IWaitingLiquidationPageProps): Rea
   return (
     <section className={styles.waitPage}>
       <div className={styles.waitCard}>
-        <img className={styles.logo} src={logoMag} alt="Logo MAG" />
-        <h1 className={styles.title}>Hệ thống thanh lý tài sản MAG</h1>
-        <h2 className={styles.notice}>
+        <img className={styles.logo} src={logoMag} alt="" />
+        <p className={styles.appName}>Mua tài sản nội bộ</p>
+        <h1 className={styles.title}>
           {props.errorMessage ? 'Chưa kiểm tra được phiên thanh lý' : 'Phiên thanh lý chưa bắt đầu'}
-        </h2>
+        </h1>
         {!props.errorMessage && (
           <p className={styles.description}>
-            Chương trình thanh lý tài sản hiện chưa được mở. Vui lòng chờ thông báo chính thức từ công ty MAG.
+            Công ty sẽ thông báo khi chương trình mở. Nếu đã nhận được thông báo, bấm &quot;Kiểm tra lại&quot;.
           </p>
         )}
-
-        <div className={styles.visualWrap} aria-hidden="true">
-          <div className={styles.clockIcon}>
-            <WaitingIcon />
-          </div>
-          {isBusy && (
-            <div className={styles.spinnerRow}>
-              <span className={styles.waitSpinner} aria-hidden="true" />
-              <span className={styles.spinnerLabel}>
-                {props.isOpeningSession ? 'Đang mở phiên thanh lý...' : 'Đang kiểm tra trạng thái phiên thanh lý...'}
-              </span>
-            </div>
-          )}
-        </div>
 
         {!!props.errorMessage && (
           <div className={styles.messageBar}>
@@ -56,15 +41,15 @@ export function WaitingLiquidationPage(props: IWaitingLiquidationPageProps): Rea
 
         <div className={styles.actionRow}>
           <AppButton variant="primary" onClick={props.onRetry} disabled={isBusy}>
-            Kiểm tra lại
+            {props.isCheckingStatus ? 'Đang kiểm tra...' : 'Kiểm tra lại'}
           </AppButton>
           {props.isAdmin && !!props.onEnterAdminPreview && (
-            <AppButton variant="ghost" onClick={props.onEnterAdminPreview} disabled={isBusy}>
+            <AppButton variant="secondary" onClick={props.onEnterAdminPreview} disabled={isBusy}>
               Vào mua hàng (Admin)
             </AppButton>
           )}
           {props.isAdmin && (
-            <AppButton variant="ghost" onClick={props.onRequestOpenSession} disabled={isBusy}>
+            <AppButton variant="secondary" onClick={props.onRequestOpenSession} disabled={isBusy}>
               Mở phiên thanh lý
             </AppButton>
           )}
