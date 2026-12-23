@@ -137,15 +137,7 @@
 }
 
 .orderSelect {
-  @include ty-input;
-  min-width: 220px;
-  max-width: 320px;
-  height: 36px;
-  padding: 0 $space-2;
-  border: 1.5px solid $mag-border-input;
-  border-radius: $radius-control;
-  background: $mag-surface-card;
-  color: $mag-text-body;
+  width: 280px;
 }
 
 .footerBar {

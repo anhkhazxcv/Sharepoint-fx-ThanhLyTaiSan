@@ -5,9 +5,11 @@ import {
   FaBars,
   FaBox,
   FaBoxOpen,
+  FaCalendarAlt,
   FaCheck,
   FaCheckCircle,
   FaCheckSquare,
+  FaChevronDown,
   FaChevronLeft,
   FaChevronRight,
   FaClipboardList,
@@ -16,6 +18,7 @@ import {
   FaCopy,
   FaExchangeAlt,
   FaExclamationTriangle,
+  FaFilter,
   FaHistory,
   FaImage,
   FaListUl,
@@ -58,10 +61,16 @@ export const NavMoreIcon = createIcon(FaBars);
 export const CollapseIcon = createIcon(FaChevronLeft);
 export const ExpandIcon = createIcon(FaChevronRight);
 
+export const CalendarIcon = createIcon(FaCalendarAlt);
+export const CheckIcon = createIcon(FaCheck);
+export const DropdownIcon = createIcon(FaChevronDown);
+export const PreviousIcon = createIcon(FaChevronLeft);
+export const NextIcon = createIcon(FaChevronRight);
 export const CloseIcon = createIcon(FaTimes);
 export const CopyIcon = createIcon(FaCopy);
 export const DeleteIcon = createIcon(FaTrashAlt);
 export const SearchIcon = createIcon(FaSearch);
+export const FilterIcon = createIcon(FaFilter);
 export const SortNoneIcon = createIcon(FaSort);
 export const SortAscendingIcon = createIcon(FaArrowUp);
 export const SortDescendingIcon = createIcon(FaArrowDown);

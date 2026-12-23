@@ -66,6 +66,10 @@
   margin-bottom: $space-3;
 }
 
+.selectField {
+  margin-bottom: $space-3;
+}
+
 .label {
   @include ty-form-label;
 }

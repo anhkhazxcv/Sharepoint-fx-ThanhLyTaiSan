@@ -69,7 +69,7 @@ describe('AdminTransactionPage', () => {
   });
 
   it('chọn tất cả rồi xóa: chỉ xóa đơn chưa thanh toán, sau khi xác nhận', async () => {
-    expect(button('Xóa đơn').disabled).toBe(true);
+    expect(() => button('Xóa đơn')).toThrow();
 
     act(() => checkbox('Chọn tất cả đơn hợp lệ').click());
     expect(checkbox('Chọn đơn DH1').checked).toBe(true);

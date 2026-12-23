@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { SearchIcon } from './MagIcons';
+import { SearchIcon } from '../MagIcons';
 import styles from './SearchBox.module.scss';
 
 export interface ISearchBoxProps {

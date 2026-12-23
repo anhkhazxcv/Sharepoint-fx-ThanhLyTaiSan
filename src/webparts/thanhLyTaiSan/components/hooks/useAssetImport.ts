@@ -34,10 +34,10 @@ function buildImportToastMessage(result: IAssetImportResult): string {
     'thêm mới ' + String(result.inserted) + ', cập nhật ' + String(result.updated);
 
   if (result.failed > 0) {
-    return 'Import có lỗi: ' + summary + ', lỗi ' + String(result.failed);
+    return 'Nhập xong nhưng có lỗi: ' + summary + ', lỗi ' + String(result.failed);
   }
 
-  return 'Import thành công: ' + summary;
+  return 'Nhập thành công: ' + summary;
 }
 
 /** Đọc file Excel, xem trước rồi thêm mới hoặc cập nhật tài sản theo ProductCode. */

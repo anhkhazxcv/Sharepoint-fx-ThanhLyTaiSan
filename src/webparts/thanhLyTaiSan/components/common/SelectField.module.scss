@@ -1,0 +1,73 @@
+@import '../../styles/liquidation-theme';
+
+.field {
+  min-width: 0;
+
+  :global {
+    .ms-Dropdown-label {
+      @include ty-form-label;
+      display: block;
+      padding: 0;
+      margin-bottom: $space-2;
+    }
+
+    .ms-Dropdown-title {
+      @include ty-input;
+      height: $input-height;
+      padding: 0 30px 0 $space-3;
+      border: 1.5px solid $mag-border-input;
+      border-radius: $radius-control;
+      background: $surface-card;
+      color: $text-ink;
+      line-height: $input-height - 3px;
+    }
+
+    .ms-Dropdown:hover .ms-Dropdown-title {
+      border-color: $mag-accent-gold;
+    }
+
+    .ms-Dropdown:focus .ms-Dropdown-title {
+      border-color: $primary-color;
+      box-shadow: $mag-input-focus-ring;
+    }
+
+    .ms-Dropdown:focus::after {
+      display: none;
+    }
+
+    .ms-Dropdown.is-disabled .ms-Dropdown-title {
+      background: $surface-muted;
+      color: $text-muted;
+    }
+
+    .ms-Dropdown-caretDownWrapper {
+      top: 0;
+      display: inline-flex;
+      align-items: center;
+      height: $input-height;
+      color: $text-ink2;
+    }
+  }
+}
+
+.compact {
+  min-width: 78px;
+
+  :global {
+    .ms-Dropdown-title,
+    .ms-Dropdown-caretDownWrapper {
+      height: $btn-min-height;
+      line-height: $btn-min-height - 3px;
+
+      @include on-mobile {
+        height: $btn-min-height-touch;
+        line-height: $btn-min-height-touch - 3px;
+      }
+    }
+  }
+}
+
+.count {
+  color: $primary-color;
+  font-weight: $font-weight-bold;
+}

@@ -17,6 +17,10 @@ export interface IDataTableColumn<T> {
   align?: TDataTableColumnAlign;
   headerClassName?: string;
   cellClassName?: string;
+  /** Độ rộng tối thiểu của cột, tính bằng px. */
+  minWidth?: number;
+  /** Chữ dài: hiện tối đa 2 dòng, rê chuột để xem đủ. */
+  isLongText?: boolean;
   renderHeader?: () => React.ReactNode;
   render: (item: T) => React.ReactNode;
 }
@@ -64,6 +68,18 @@ function getAlignClassName(align: TDataTableColumnAlign | undefined): string | u
   return undefined;
 }
 
+function getColumnStyle(minWidth: number | undefined): React.CSSProperties | undefined {
+  return minWidth ? { minWidth } : undefined;
+}
+
+function LongText(props: { children: React.ReactNode }): React.ReactElement {
+  return (
+    <div className={styles.longText} title={typeof props.children === 'string' ? props.children : undefined}>
+      {props.children}
+    </div>
+  );
+}
+
 export function DataTable<T>(props: IDataTableProps<T>): React.ReactElement {
   const handleHeaderClick = (column: IDataTableColumn<T>): void => {
     if (!column.sortable || !props.onSortChange) {
@@ -108,7 +124,7 @@ export function DataTable<T>(props: IDataTableProps<T>): React.ReactElement {
 
               if (column.sortable && props.onSortChange) {
                 return (
-                  <th key={column.key} className={headerClassName} aria-sort={getAriaSortValue(column.key, props.sort)}>
+                  <th key={column.key} className={headerClassName} aria-sort={getAriaSortValue(column.key, props.sort)} style={getColumnStyle(column.minWidth)}>
                     <button
                       type="button"
                       className={styles.sortableHeader}
@@ -127,7 +143,7 @@ export function DataTable<T>(props: IDataTableProps<T>): React.ReactElement {
               }
 
               return (
-                <th key={column.key} className={headerClassName}>
+                <th key={column.key} className={headerClassName} style={getColumnStyle(column.minWidth)}>
                   {column.renderHeader ? column.renderHeader() : column.header}
                 </th>
               );
@@ -146,8 +162,8 @@ export function DataTable<T>(props: IDataTableProps<T>): React.ReactElement {
                     .join(' ');
 
                   return (
-                    <td key={column.key} className={cellClassName || undefined}>
-                      {column.render(item)}
+                    <td key={column.key} className={cellClassName || undefined} data-label={column.header}>
+                      {column.isLongText ? <LongText>{column.render(item)}</LongText> : column.render(item)}
                     </td>
                   );
                 })}

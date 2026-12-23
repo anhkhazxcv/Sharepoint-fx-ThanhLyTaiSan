@@ -1,7 +1,9 @@
 import * as React from 'react';
+import { Modal } from '@fluentui/react';
 import { NavLink, useLocation } from 'react-router-dom';
 import logoMag from '../../assets/logoMAG.png';
 import { CloseIcon, NavMoreIcon, type IMagIconProps } from '../MagIcons';
+import layerStyles from '../common/fluentLayer.module.scss';
 import styles from './MobileNavigation.module.scss';
 import { ADMIN_NAV_ITEMS, BUYER_NAV_ITEMS, getNavCount, type INavCounts, type INavItem } from './navItems';
 import { UserAvatar } from './UserAvatar';
@@ -40,20 +42,6 @@ export function MobileBottomNav(props: IMobileBottomNavProps): React.ReactElemen
     setIsAdminMenuOpen(false);
   }, [pathname]);
 
-  React.useEffect(() => {
-    if (!isAdminMenuOpen) {
-      return undefined;
-    }
-
-    const handleKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') {
-        setIsAdminMenuOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return (): void => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAdminMenuOpen]);
-
   function renderIcon(item: INavItem): React.ReactElement {
     const Icon: React.FunctionComponent<IMagIconProps> = item.icon;
     const count: number = getNavCount(item, props);
@@ -73,15 +61,17 @@ export function MobileBottomNav(props: IMobileBottomNavProps): React.ReactElemen
   return (
     <>
       {isAdminMenuOpen && (
-        <div className={styles.overlay} onClick={(): void => setIsAdminMenuOpen(false)}>
-          <nav
-            id="mobile-admin-menu"
-            className={styles.sheet}
-            aria-label="Chức năng quản trị"
-            onClick={(event: React.MouseEvent<HTMLElement>): void => event.stopPropagation()}
-          >
+        <Modal
+          isOpen
+          titleAriaId="mobile-admin-menu-title"
+          className={styles.overlay}
+          containerClassName={styles.sheet}
+          layerProps={{ styles: { root: layerStyles.layer } }}
+          onDismiss={(): void => setIsAdminMenuOpen(false)}
+        >
+          <nav id="mobile-admin-menu" aria-label="Chức năng quản trị">
             <div className={styles.sheetHeader}>
-              <strong>Quản trị</strong>
+              <strong id="mobile-admin-menu-title">Quản trị</strong>
               <button
                 type="button"
                 className={styles.closeButton}
@@ -104,7 +94,7 @@ export function MobileBottomNav(props: IMobileBottomNavProps): React.ReactElemen
               </NavLink>
             ))}
           </nav>
-        </div>
+        </Modal>
       )}
       <nav className={styles.bottomNav} aria-label="Điều hướng chức năng">
         {BUYER_NAV_ITEMS.map((item: INavItem) => (

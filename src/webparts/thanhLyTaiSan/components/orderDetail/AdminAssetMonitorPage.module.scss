@@ -1,101 +1,16 @@
 @import '../../styles/liquidation-theme';
-@import '../../styles/fluent-mag-controls';
 
-.page {
+.card {
+  @include magPageCard;
+  margin: $space-5;
   padding: $space-5;
 }
 
-.loadingState,
-.errorState {
-  padding: $space-5;
-  color: $mag-text-muted;
-}
-
-.errorState {
-  color: $mag-status-error-text;
-}
-
-.summaryChip {
-  display: inline-flex;
-  align-items: center;
-  min-height: 34px;
-  padding: 0 $space-3;
-  border-radius: $radius-pill;
-  background: $mag-surface-section;
-  border: 1px solid $border-color;
-  font-size: $mag-font-meta;
-  font-weight: $mag-weight-bold;
-  color: $mag-text-accent;
-}
-
-.headerActions {
+.assetCell {
   display: flex;
-  flex-wrap: wrap;
-  gap: $space-2;
-}
-
-.kpiGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-  gap: $space-3;
-  margin-bottom: $space-4;
-}
-
-.filterPanel,
-.advancedFilters {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: $space-3;
-  margin-bottom: $space-3;
-}
-
-.filterField {
-  display: flex;
-  flex-direction: column;
-  gap: $space-2;
-  font-size: $mag-font-meta;
-  color: $mag-text-body;
-}
-
-.filterDropdown {
-  @include magFluentDropdown;
-}
-
-.filterLabel {
-  @include ty-form-label;
-}
-
-.input {
-  @include ty-input;
-  height: $input-height;
-  padding: 0 $space-3;
-  border: 1.5px solid $mag-border-input;
-  border-radius: $radius-control;
-  background: $mag-surface-card;
-  color: $mag-text-body;
-}
-
-.thumb {
-  width: 44px;
-  height: 44px;
-  border-radius: $mag-radius-sm;
-  object-fit: cover;
-}
-
-.thumbCell {
-  width: 56px;
-}
-
-.thumbFallback {
-  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border-radius: $mag-radius-sm;
-  background: $mag-surface-muted;
-  color: $mag-text-muted;
-  font-size: $font-size-md;
+  gap: $space-3;
+  min-width: 0;
 }
 
 .codeCell {
@@ -110,8 +25,19 @@
   padding: 0;
   color: $mag-text-body;
   font-weight: $mag-weight-bold;
+  font-family: inherit;
+  font-size: inherit;
   text-align: left;
   cursor: pointer;
+
+  &:hover {
+    color: $primary-color;
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include phvb-focus-ring;
+  }
 }
 
 .numCell {
@@ -119,86 +45,34 @@
   font-weight: $mag-weight-semibold;
 }
 
-.multiSelectTitle {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  line-height: 1.3;
-}
-
-.multiSelectCount {
-  font-size: $mag-font-meta;
-  font-weight: $mag-weight-bold;
-  color: $mag-text-accent;
-}
-
-.multiSelectSummary {
-  font-size: $font-size-md;
-  color: $mag-text-muted;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .assetMonitorTable {
   min-width: 1200px;
 }
 
-.mobileList {
-  display: none;
-}
-
-.mobileCard {
-  padding: $space-3;
-  border: 1px solid $mag-border-default;
-  border-radius: $mag-radius-md;
-  background: $mag-surface-card;
-}
-
-.mobileHeader,
-.mobileRow {
+.entity {
   display: flex;
-  justify-content: space-between;
-  gap: $space-3;
-  margin-top: $space-2;
+  flex-direction: column;
+  gap: 2px;
 }
 
-.mobileHeader {
-  margin-top: 0;
-}
-
-.backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: $z-overlay;
-  border: 0;
-  background: $mag-overlay;
-}
-
-@media (max-width: $bp-narrow) {
-  .kpiGrid,
-  .filterPanel,
-  .advancedFilters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.site {
+  color: $text-ink2;
+  font-size: $font-size-md2;
 }
 
 @include on-tablet-down {
-  .mobileList {
-    display: flex;
-    flex-direction: column;
-    gap: $space-3;
+  .card {
+    margin: $space-4;
+    padding: $space-4;
   }
 }
 
 @include on-mobile {
-  .page {
-    padding: $space-4;
+  .assetCell {
+    flex-direction: row-reverse;
   }
 
-  .kpiGrid,
-  .filterPanel,
-  .advancedFilters {
-    grid-template-columns: 1fr;
+  .nameButton {
+    text-align: right;
   }
 }

@@ -34,7 +34,7 @@ export const BUYER_NAV_ITEMS: INavItem[] = [
   { path: ROUTE_PATHS.cart, label: 'Giỏ hàng', shortLabel: 'Giỏ hàng', icon: NavCartIcon, countKey: 'cartCount' },
   {
     path: ROUTE_PATHS.orders,
-    label: 'Danh sách giao dịch',
+    label: 'Đơn hàng của tôi',
     shortLabel: 'Đơn hàng',
     icon: NavOrdersIcon,
     countKey: 'ordersCount'

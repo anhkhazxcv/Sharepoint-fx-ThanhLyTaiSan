@@ -5,121 +5,28 @@
   color: $text-ink;
 }
 
-.hero {
-  padding: $space-5 $space-5 $space-4;
+.limit {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: $space-1;
+  padding: $space-2 $space-3;
   border: 1px solid $border-color;
   border-radius: $radius-card;
   background: $surface-card;
-}
-
-.heroContent {
-  display: flex;
-  flex-direction: column;
-  gap: $space-2;
-  min-width: 0;
-}
-
-.heroEyebrow {
-  @include ty-page-eyebrow;
-}
-
-.pageTitle {
-  @include ty-detail-title;
-  margin: 0;
-  color: $text-ink;
-}
-
-.heroActions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $space-3;
-  margin-top: $space-1;
-}
-
-.primaryChip,
-.secondaryChip {
-  @include ty-chip;
-  display: inline-flex;
-  align-items: center;
-  padding: $space-1 $space-3;
-  border: 1px solid $border-color;
-  border-radius: $radius-pill;
-}
-
-.primaryChip {
-  border-color: transparent;
-  background: $primary-light;
-  color: $primary-color;
-}
-
-.secondaryChip {
-  background: $surface-white;
   color: $text-ink2;
-}
 
-.statsGrid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: $space-4;
-  margin-top: $space-4;
+  strong {
+    color: $primary-color;
+    font-size: $font-size-2xl;
+    font-weight: $font-weight-extrabold;
+  }
 }
 
 .contentArea {
   display: flex;
   flex-direction: column;
   gap: $space-4;
-  margin-top: $space-4;
-}
-
-.sectionHeader {
-  display: flex;
-  justify-content: space-between;
-  gap: $space-4;
-  align-items: flex-end;
-}
-
-.sectionTitle {
-  @include ty-section-title;
-  margin: 0;
-  color: $text-ink;
-  scroll-margin-top: $space-5;
-}
-
-.sectionText {
-  margin: $space-2 0 0;
-  color: $text-ink2;
-  font-size: $font-size-body;
-  line-height: 1.6;
-}
-
-.sectionHeaderMeta {
-  display: flex;
-  align-items: center;
-}
-
-.resultPill {
-  @include ty-chip;
-  display: inline-flex;
-  align-items: center;
-  padding: $space-1 $space-3;
-  border: 1px solid $border-color;
-  border-radius: $radius-pill;
-  background: $surface-white;
-  color: $text-ink2;
-}
-
-.loadingState {
-  min-height: 320px;
-  border: 1px dashed $border-color;
-  border-radius: $radius-card;
-  background: $surface-card;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: $space-5;
-  color: $text-ink2;
-  font-size: $font-size-lg;
-  text-align: center;
 }
 
 .skeletonGrid {
@@ -185,24 +92,9 @@
   }
 }
 
-@include on-tablet-down {
-  .statsGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .sectionHeader {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
 @include on-mobile {
   .page {
     padding: $mobile-gutter;
-  }
-
-  .hero {
-    padding: $space-4;
   }
 }
 

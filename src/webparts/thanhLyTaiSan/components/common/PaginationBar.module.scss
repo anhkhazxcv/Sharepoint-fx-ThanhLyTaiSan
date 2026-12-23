@@ -34,17 +34,6 @@
   color: $text-ink2;
 }
 
-.pageSizeSelect {
-  @include magInput;
-  min-width: 78px;
-  height: $btn-min-height;
-  padding: 0 $space-3;
-
-  @include on-mobile {
-    height: $btn-min-height-touch;
-  }
-}
-
 .pageNavigation {
   display: flex;
   align-items: center;

@@ -22,14 +22,14 @@ export function ActionToolbar(props: IActionToolbarProps): React.ReactElement {
 
   return (
     <div className={styles.toolbar}>
-      {isPaymentStep && (
-        <AppButton variant="secondary" onClick={props.onConfirmPayment} disabled={!!props.isProcessing}>
-          {props.isProcessing ? 'Đang xử lý...' : 'Xác nhận thanh toán'}
-        </AppButton>
-      )}
       {isPaymentStep && props.onEditOrder && (
         <AppButton variant="ghost" onClick={props.onEditOrder} disabled={!!props.isProcessing}>
           Sửa đơn
+        </AppButton>
+      )}
+      {isPaymentStep && (
+        <AppButton variant="primary" onClick={props.onConfirmPayment} disabled={!!props.isProcessing}>
+          {props.isProcessing ? 'Đang xử lý...' : 'Xác nhận thanh toán'}
         </AppButton>
       )}
       {canShowHandoverButton && (

@@ -40,7 +40,7 @@ components/
   orderDetail/              trang đơn hàng và các trang Admin*; phần con ở admin/, reconciliation/
   hooks/                    logic của từng trang, cầu nối giữa component và services
   domain/                   hàm thuần: orderWorkflow (quy tắc trạng thái), orderMappers, đối soát, xuất Excel
-  common/                   UI dùng chung: AppButton, ConfirmDialog, DataTable, StatusBadge...
+  common/                   UI dùng chung: AppButton, PageHeader, FilterPanel, DataTable, SelectField, DateField, ConfirmDialog, SidePanel...
   services/                 nơi duy nhất gọi SharePoint / Power Automate
   constants/                sharePointLists (tên list), orderStatus, auditActions, configKeys
 ```
@@ -83,7 +83,7 @@ Tên list luôn lấy từ `constants/sharePointLists.ts`:
 Mọi thay đổi giao diện phải đi theo thứ tự, không viết code trước:
 
 1. **Design system**: đọc `design-system/DESIGN_SYSTEM.md` (kiến trúc, dữ liệu). Phần cấu trúc thư mục và tên file trong đó là cho dự án mới; app này giữ cấu trúc ghi ở trên. Chỗ nào trái với mục Nghiệp vụ thì theo mục Nghiệp vụ.
-2. **Design UI**: đọc `design-system/DESIGN_UI.md`, chốt bố cục, các trạng thái (đang tải, trống, lỗi, khóa) và mobile theo đó. Dùng lại component trong `components/common`.
+2. **Design UI**: đọc `design-system/DESIGN_UI.md` và chuẩn riêng của app `docs/ENTERPRISE_UI.md`, chốt bố cục, các trạng thái (đang tải, trống, lỗi, khóa) và mobile theo đó. Dùng lại component trong `components/common`.
 3. **Code**, rồi xem lại trên trình duyệt và đối chiếu với bước 1, 2.
 
 Thư mục `design-system/` copy nguyên từ dự án PHVB: **không sửa tại đây**, đổi ở PHVB rồi copy lại. Token gốc ở `design-system/_mag-design-tokens.scss`; `styles/_liquidation-theme.scss` import file đó và ánh xạ sang `$mag-*`.
@@ -98,6 +98,7 @@ Thư mục `design-system/` copy nguyên từ dự án PHVB: **không sửa tạ
 - Icon chỉ import từ `MagIcons.tsx`. Trạng thái chỉ hiển thị bằng `StatusBadge`.
 - Chữ hiển thị cho người dùng bằng tiếng Việt có dấu. `console` cần `// eslint-disable-next-line no-console`.
 - Test đặt cạnh file, tên `*.test.ts(x)`; test service thì `jest.mock('@microsoft/sp-http')` (mẫu: `services/stockReservation.test.ts`).
+- Ưu tiên thư viện có sẵn, đẹp và đạt chuẩn enterprise thay vì tự viết. Thứ tự chọn: component trong `components/common` → Fluent UI v8 (đã cài, bọc lại trong `common/` và phủ màu theo token MAG) → đề xuất thư viện mới. Chỉ tự viết khi các hướng trên không đáp ứng.
 - Không thêm dependency hay nâng version SPFx/React/TypeScript khi chưa hỏi.
 
 ## An toàn

@@ -1,16 +1,20 @@
 import * as React from 'react';
 import {
+  SelectField,
   AppButton,
   DataTable,
   EmptyState,
+  FilterPanel,
   PageHeader,
   PaginationBar,
   StatCard,
+  StatGrid,
   StatusBadge,
   getStatusBadgeVariantFromOrderStatus,
   type IDataTableColumn,
   type IDataTableSortState
 } from '../common';
+import { DateField } from '../common/DateField';
 import { useExcelExport } from '../hooks/useExcelExport';
 import { usePagination } from '../hooks/usePagination';
 import { formatCurrency, formatDate } from '../utils/format';
@@ -125,25 +129,23 @@ export function AdminPurchasedItemsPage(props: IAdminPurchasedItemsPageProps): R
       render: (row: IPurchasedItemRow) => formatDate(row.purchaseDate)
     },
     {
-      key: 'assetCode',
-      header: 'Mã tài sản',
-      sortable: true,
-      cellClassName: styles.nowrap,
-      render: (row: IPurchasedItemRow) => row.assetCode || '-'
-    },
-    {
       key: 'assetName',
-      header: 'Tên tài sản',
+      header: 'Tài sản',
       sortable: true,
-      cellClassName: styles.assetName,
-      render: (row: IPurchasedItemRow) => row.assetName || '-'
+      minWidth: 200,
+      render: (row: IPurchasedItemRow) => (
+        <div className={styles.twoLines}>
+          <span>{row.assetName || '-'}</span>
+          {row.assetCode && <span className={styles.muted}>{row.assetCode}</span>}
+        </div>
+      )
     },
     {
       key: 'buyerName',
       header: 'Người mua',
       sortable: true,
       render: (row: IPurchasedItemRow) => (
-        <div className={styles.buyer}>
+        <div className={styles.twoLines}>
           <span>{row.buyerName || '-'}</span>
           {row.buyerEmail && <span className={styles.muted}>{row.buyerEmail}</span>}
         </div>
@@ -216,79 +218,29 @@ export function AdminPurchasedItemsPage(props: IAdminPurchasedItemsPageProps): R
         }
       />
 
-      <div className={styles.kpiGrid}>
+      <StatGrid>
         <StatCard label="Dòng sản phẩm" value={summary.lineCount} />
         <StatCard label="Tổng số lượng" value={summary.totalQuantity} />
-        <StatCard label="Chưa bàn giao" value={summary.pendingHandoverQuantity} meta="số lượng, gồm cả đơn chưa thanh toán" />
+        <StatCard label="Chưa bàn giao" value={summary.pendingHandoverQuantity} />
         <StatCard label="Tổng thành tiền" value={formatCurrency(summary.totalAmount)} />
-      </div>
+      </StatGrid>
 
-      <div className={styles.filterPanel}>
-        <label className={styles.filterField + ' ' + styles.searchField}>
-          <span className={styles.filterLabel}>Tìm kiếm</span>
-          <input
-            type="text"
-            className={styles.input}
-            placeholder="Mã/tên tài sản, mã đơn, người mua, email"
-            value={search}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>): void => setSearch(event.target.value)}
-          />
-        </label>
+      <FilterPanel
+        searchValue={search}
+        searchPlaceholder="Tài sản, mã đơn, người mua, email"
+        onSearchChange={setSearch}
+        activeCount={[paymentStatus, handoverStatus, fromDateInput, toDateInput].filter(Boolean).length}
+        resultText={(visibleRows.length === allRows.length ? '' : String(visibleRows.length) + ' / ') + String(allRows.length) + ' dòng'}
+        onClear={clearFilters}
+      >
+        <SelectField label="Thanh toán" value={paymentStatus} options={paymentStatuses} emptyLabel="Tất cả" onChange={setPaymentStatus} />
 
-        <label className={styles.filterField}>
-          <span className={styles.filterLabel}>Thanh toán</span>
-          <select
-            className={styles.input}
-            value={paymentStatus}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => setPaymentStatus(event.target.value)}
-          >
-            <option value="">Tất cả</option>
-            {paymentStatuses.map((status: string) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField label="Bàn giao" value={handoverStatus} options={handoverStatuses} emptyLabel="Tất cả" onChange={setHandoverStatus} />
 
-        <label className={styles.filterField}>
-          <span className={styles.filterLabel}>Bàn giao</span>
-          <select
-            className={styles.input}
-            value={handoverStatus}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => setHandoverStatus(event.target.value)}
-          >
-            <option value="">Tất cả</option>
-            {handoverStatuses.map((status: string) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
-          </select>
-        </label>
+        <DateField label="Từ ngày" value={fromDateInput} max={toDateInput} onChange={setFromDateInput} />
 
-        <label className={styles.filterField}>
-          <span className={styles.filterLabel}>Từ ngày</span>
-          <input
-            type="date"
-            className={styles.input}
-            value={fromDateInput}
-            max={toDateInput || undefined}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>): void => setFromDateInput(event.target.value)}
-          />
-        </label>
-
-        <label className={styles.filterField}>
-          <span className={styles.filterLabel}>Đến ngày</span>
-          <input
-            type="date"
-            className={styles.input}
-            value={toDateInput}
-            min={fromDateInput || undefined}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>): void => setToDateInput(event.target.value)}
-          />
-        </label>
-      </div>
+        <DateField label="Đến ngày" value={toDateInput} min={fromDateInput} onChange={setToDateInput} />
+      </FilterPanel>
 
       {visibleRows.length ? (
         <>

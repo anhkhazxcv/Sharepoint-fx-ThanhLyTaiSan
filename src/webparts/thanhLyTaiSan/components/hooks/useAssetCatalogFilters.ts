@@ -21,7 +21,6 @@ export interface IAssetCatalogFilters {
   visibleAssets: IAssetItem[];
   activeFilterChips: IFilterChip[];
   handleFilterChange: (key: keyof IAssetFilters, value: string) => void;
-  handleRemoveFilterChip: (key: string) => void;
   handleClearAllFilters: () => void;
 }
 
@@ -59,21 +58,6 @@ export function useAssetCatalogFilters(assets: IAssetItem[]): IAssetCatalogFilte
     }));
   }, []);
 
-  const handleRemoveFilterChip = React.useCallback((key: string) => {
-    if (key === 'search') {
-      setSearchInput('');
-      setSearchValue('');
-      return;
-    }
-
-    if (key === 'sort') {
-      setSortValue('latest');
-      return;
-    }
-
-    setFilters((prevState) => ({ ...prevState, [key]: '' }));
-  }, []);
-
   const handleClearAllFilters = React.useCallback(() => {
     setFilters(DEFAULT_ASSET_FILTERS);
     setSearchInput('');
@@ -91,7 +75,6 @@ export function useAssetCatalogFilters(assets: IAssetItem[]): IAssetCatalogFilte
     visibleAssets,
     activeFilterChips,
     handleFilterChange,
-    handleRemoveFilterChip,
     handleClearAllFilters
   };
 }

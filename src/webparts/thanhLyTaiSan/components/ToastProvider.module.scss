@@ -46,6 +46,16 @@
   right: 20px;
 }
 
+@include on-mobile {
+  // Nằm dưới thanh trên cùng, không che tiêu đề app
+  .toastContainer.toastContainer {
+    top: 64px;
+    right: $space-4;
+    left: $space-4;
+    width: auto;
+  }
+}
+
 .toastBody {
   margin: 0;
 }

@@ -1,7 +1,8 @@
 import * as React from 'react';
 import type { ICartItem } from './types';
 import { formatCurrency } from './utils/format';
-import { AppButton, EmptyState } from './common';
+import { AppButton, AssetThumb, CheckboxField, EmptyState } from './common';
+import { DeleteIcon } from './MagIcons';
 import styles from './CartPanel.module.scss';
 
 export interface ICartPanelProps {
@@ -84,25 +85,17 @@ export function CartPanel(props: ICartPanelProps): React.ReactElement {
     <section className={styles.panel}>
       <div className={styles.layout}>
         <div className={styles.mainColumn}>
-          <div className={styles.header}>
-            <div>
-              <strong className={styles.title}>Danh sách sản phẩm</strong>
-              <span className={styles.subtitle}>Chọn sản phẩm, cập nhật số lượng hoặc xóa khỏi giỏ trước khi tạo đơn.</span>
+          {props.items.length > 0 && (
+            <div className={styles.header}>
+              <CheckboxField
+                label={'Chọn tất cả (' + String(props.items.length) + ')'}
+                checked={isAllSelected}
+                indeterminate={selectedItems.length > 0}
+                disabled={isSaving || props.isCheckingOut}
+                onChange={props.onToggleAll}
+              />
             </div>
-            <div className={styles.summary}>
-              {props.items.length > 0 && (
-                <label className={styles.selectAll}>
-                  <input
-                    type="checkbox"
-                    checked={isAllSelected}
-                    disabled={isSaving || props.isCheckingOut}
-                    onChange={(event: React.ChangeEvent<HTMLInputElement>): void => props.onToggleAll(event.target.checked)}
-                  />
-                  <span>Chọn tất cả ({props.items.length})</span>
-                </label>
-              )}
-            </div>
-          </div>
+          )}
 
           {!props.items.length ? (
             <EmptyState
@@ -120,26 +113,18 @@ export function CartPanel(props: ICartPanelProps): React.ReactElement {
 
                 return (
                   <div key={item.productCode} className={styles.row}>
-                    <label className={styles.checkboxWrap}>
-                      <input
-                        type="checkbox"
-                        checked={isSelected}
-                        aria-label={'Chọn ' + item.assetName}
-                        onChange={(event: React.ChangeEvent<HTMLInputElement>) =>
-                          props.onToggleSelection(item.productCode, event.target.checked)
-                        }
-                      />
-                      <span />
-                    </label>
+                    <CheckboxField
+                      checked={isSelected}
+                      ariaLabel={'Chọn ' + item.assetName}
+                      onChange={(isChecked: boolean): void => props.onToggleSelection(item.productCode, isChecked)}
+                    />
 
-                    <div className={styles.thumb} aria-hidden="true">
-                      {item.imageUrl ? <img src={item.imageUrl} alt="" /> : <span className={styles.thumbPlaceholder} />}
-                    </div>
+                    <AssetThumb src={item.imageUrl} />
 
                     <div className={styles.itemInfo}>
                       <strong>{item.assetName}</strong>
                       <span>
-                        {item.productCode} | {item.site} | {item.condition}
+                        {[item.productCode, item.site, item.condition].filter(Boolean).join(' · ')}
                       </span>
                       {item.quantity > item.maxQuantity && (
                         <span className={styles.stockWarning}>
@@ -155,17 +140,20 @@ export function CartPanel(props: ICartPanelProps): React.ReactElement {
                     />
 
                     <div className={styles.priceCol}>
-                      <span>{formatCurrency(item.unitPrice)}</span>
                       <strong>{formatCurrency(item.lineTotal)}</strong>
+                      {item.quantity > 1 && <span>{formatCurrency(item.unitPrice)} / cái</span>}
                     </div>
 
-                    <AppButton
-                      variant="danger"
+                    <button
+                      type="button"
+                      className={styles.removeButton}
+                      title="Xóa khỏi giỏ"
+                      aria-label={'Xóa ' + item.assetName + ' khỏi giỏ'}
                       disabled={isRemoving || isUpdating}
-                      onClick={() => props.onRemove(item.productCode)}
+                      onClick={(): void => props.onRemove(item.productCode)}
                     >
-                      {isRemoving ? 'Đang xóa...' : 'Xóa'}
-                    </AppButton>
+                      <DeleteIcon size={14} />
+                    </button>
                   </div>
                 );
               })}
@@ -177,17 +165,13 @@ export function CartPanel(props: ICartPanelProps): React.ReactElement {
           <div className={styles.summaryCard}>
             <strong className={styles.summaryTitle}>Tóm tắt đơn</strong>
             <div className={styles.summaryRow}>
-              <span>Số lượng đã chọn</span>
+              <span>Đã chọn / còn được mua</span>
               <strong>
                 {selectedQuantity}/{props.maxSelectableQuantity}
               </strong>
             </div>
-            <div className={styles.summaryRow}>
-              <span>Dòng được chọn</span>
-              <strong>{selectedItems.length}</strong>
-            </div>
             <div className={styles.summaryTotal}>
-              <span>Tổng tạm tính</span>
+              <span>Tổng tiền</span>
               <strong>{formatCurrency(selectedAmount)}</strong>
             </div>
             <AppButton
@@ -198,7 +182,7 @@ export function CartPanel(props: ICartPanelProps): React.ReactElement {
               }
               onClick={props.onCheckoutSelected}
             >
-              {props.isCheckingOut ? 'Đang tạo đơn...' : isSaving ? 'Đang cập nhật giỏ...' : 'Tạo đơn từ mục đã chọn'}
+              {props.isCheckingOut ? 'Đang tạo đơn...' : isSaving ? 'Đang cập nhật giỏ...' : 'Tạo đơn'}
             </AppButton>
             {isOverLimit ? (
               <span className={styles.stockWarning}>

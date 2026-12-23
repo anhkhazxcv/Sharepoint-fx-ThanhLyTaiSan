@@ -32,6 +32,7 @@
 
 .table th {
   @include ty-table-head;
+  color: $text-ink2;
   padding: $space-3 $space-4;
   background: $mag-surface-table-head;
   border-bottom: 1px solid $mag-border-table;
@@ -75,23 +76,6 @@
   align-items: flex-start;
 }
 
-.thumbnailWrap {
-  flex-shrink: 0;
-  width: 60px;
-  height: 60px;
-  border-radius: $radius-card;
-  overflow: hidden;
-  border: 1px solid $border-color;
-  background: $surface-muted;
-}
-
-.thumbnail {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
 .assetInfo {
   flex: 1;
   min-width: 0;
@@ -130,23 +114,6 @@
   gap: $space-2;
 }
 
-.bankLogo {
-  height: 24px;
-  width: auto;
-  max-width: 72px;
-  object-fit: contain;
-  border-radius: $radius-control;
-  border: 1px solid $border-color;
-  background: $surface-card;
-  padding: 2px $space-1;
-}
-
-.bankName {
-  font-size: $mag-font-meta;
-  font-weight: $font-weight-semibold;
-  color: $text-ink;
-}
-
 .accountRow {
   display: flex;
   align-items: center;
@@ -170,12 +137,6 @@
   color: $mag-text-accent;
   letter-spacing: 0.05em;
   word-break: break-all;
-}
-
-.notConfigured {
-  font-size: $mag-font-label;
-  color: $text-ink2;
-  font-style: italic;
 }
 
 /* Admin error – legal entity cell */
@@ -255,22 +216,6 @@
   letter-spacing: -0.01em;
 }
 
-.transferLabel {
-  @include ty-label-upper;
-  margin-top: $space-1;
-}
-
-.transferContent {
-  font-size: $mag-font-label;
-  font-weight: $font-weight-semibold;
-  color: $color-success;
-  background: $color-success-bg;
-  padding: $space-1 $space-2;
-  border-radius: $radius-control;
-  word-break: break-word;
-  line-height: 1.5;
-}
-
 /* QR cell */
 .qrCell {
   display: flex;
@@ -290,19 +235,6 @@
   border-radius: $radius-card;
   background: $surface-card;
   padding: $space-2;
-}
-
-.qrPlaceholder {
-  width: 220px;
-  height: 220px;
-  border: 2px dashed $border-color;
-  border-radius: $radius-card;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: $font-size-md;
-  color: $text-ink2;
-  background: $surface-muted;
 }
 
 .vietqrBadge {

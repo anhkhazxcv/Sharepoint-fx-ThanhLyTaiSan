@@ -1,5 +1,4 @@
 import { DEFAULT_LOW_STOCK_THRESHOLD } from '../constants/configDefaults';
-import type { IDropdownOption } from '@fluentui/react';
 import type { IAssetItem, IUserTransactionRecord, TStatusBadgeVariant } from '../types';
 
 export type TAssetStockStatus = 'available' | 'lowStock' | 'soldOut';
@@ -89,22 +88,6 @@ export const DEFAULT_ASSET_MONITOR_FILTERS: IAssetMonitorFilters = {
   priceType: '',
   activityFilters: []
 };
-
-export function toDropdownOptions(
-  items: Array<{ value: string; label: string }>,
-  includeAll?: boolean
-): IDropdownOption[] {
-  const options: IDropdownOption[] = items.map((item: { value: string; label: string }) => ({
-    key: item.value,
-    text: item.label
-  }));
-
-  if (includeAll) {
-    return [{ key: '', text: 'Tất cả' }, ...options];
-  }
-
-  return options;
-}
 
 export function toggleDropdownMultiSelectValue<T extends string>(
   currentValues: T[],

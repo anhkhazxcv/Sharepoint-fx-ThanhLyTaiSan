@@ -29,7 +29,7 @@ describe('AdminAssetImportDialog', () => {
 
   function clickButton(label: string): void {
     const button: HTMLButtonElement = Array.prototype.slice
-      .call(container.querySelectorAll('button'))
+      .call(document.querySelectorAll('button'))
       .filter((element: HTMLButtonElement) => element.textContent === label)[0];
 
     button.click();
@@ -58,7 +58,7 @@ describe('AdminAssetImportDialog', () => {
       );
     });
 
-    const input: HTMLInputElement = container.querySelector('input[type="file"]') as HTMLInputElement;
+    const input: HTMLInputElement = document.querySelector('input[type="file"]') as HTMLInputElement;
 
     Object.defineProperty(input, 'files', {
       value: [{ name: 'a.xlsx', arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)) }]
@@ -69,7 +69,7 @@ describe('AdminAssetImportDialog', () => {
       await flush();
     });
     await act(async () => {
-      clickButton('Xác nhận import');
+      clickButton('Nhập dữ liệu');
       await flush();
     });
   }
@@ -97,8 +97,8 @@ describe('AdminAssetImportDialog', () => {
 
     await runImport();
 
-    expect(container.textContent).toContain('Kết quả import');
-    expect(container.textContent).toContain('HTTP 400');
+    expect(document.body.textContent).toContain('Kết quả nhập');
+    expect(document.body.textContent).toContain('HTTP 400');
     expect(onCompleted).not.toHaveBeenCalled();
     expect(onClose).not.toHaveBeenCalled();
 

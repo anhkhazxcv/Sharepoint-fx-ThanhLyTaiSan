@@ -22,6 +22,7 @@ export interface IAdminOrderList {
   setPaymentFilter: (value: string) => void;
   handoverFilter: string;
   setHandoverFilter: (value: string) => void;
+  clearFilters: () => void;
   paymentStatuses: string[];
   handoverStatuses: string[];
   filteredOrders: IOrderDetail[];
@@ -56,6 +57,12 @@ export function useAdminOrderList(options: IAdminOrderListOptions): IAdminOrderL
   const [selectedOrderIds, setSelectedOrderIds] = React.useState<string[]>([]);
   const [bulkDialogState, setBulkDialogState] = React.useState<IBulkOrderCheck | undefined>(undefined);
   const [deleteTargetOrderId, setDeleteTargetOrderId] = React.useState<string | undefined>(undefined);
+
+  const clearFilters = React.useCallback((): void => {
+    setSearchValue('');
+    setPaymentFilter('');
+    setHandoverFilter('');
+  }, []);
 
   const paymentStatuses: string[] = React.useMemo(() => {
     return options.orders
@@ -228,6 +235,7 @@ export function useAdminOrderList(options: IAdminOrderListOptions): IAdminOrderL
     setPaymentFilter,
     handoverFilter,
     setHandoverFilter,
+    clearFilters,
     paymentStatuses,
     handoverStatuses,
     filteredOrders,

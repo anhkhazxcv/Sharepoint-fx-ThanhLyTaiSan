@@ -4,7 +4,17 @@ Cập nhật: 23/12/2026
 
 Làm việc ở thư mục gốc, nhánh `main`. Người dùng yêu cầu **không tạo worktree**. Đọc `CLAUDE.md` để biết kiến trúc, lệnh, quy ước.
 
-## Mới nhất (23/12/2026): kiến trúc, menu mobile, xóa đơn hàng loạt
+## Mới nhất (23/12/2026): giao diện enterprise, chuyển sang Fluent UI
+
+- Đã commit, chưa push. Đã đóng gói **1.0.0.19** (833 KB), chưa deploy, chưa chạy trên SharePoint thật.
+- Chuẩn giao diện riêng của app: `docs/ENTERPRISE_UI.md`. Mọi trang đã sửa theo đó.
+- Ô chọn, ô ngày, ô tích, hộp thoại, panel chi tiết dùng Fluent UI v8, bọc trong `components/common` (`SelectField`, `DateField`, `CheckboxField`, `ConfirmDialog`, `SidePanel`). Thêm `FilterPanel`, `AssetThumb`.
+- Lớp nổi của Fluent nằm ngoài khung app: gắn style qua `layerProps.styles.root`, không dùng `className` (Modal ghi đè).
+- Không đặt tên class SCSS trùng hàm của String (`search`, `small`): Jest báo prop không hợp lệ.
+- Đã xem bằng dữ liệu giả, không tràn ngang ở 390, 768, 1024, 1280. File JS chính tăng từ 323 KB lên 551 KB (nén: 88 KB lên 154 KB) do Fluent UI.
+- **Bước tiếp theo:** push → chạy `Add-ThanhLyPaymentRefColumn.ps1 -Apply` nếu chưa chạy, kiểm tra quyền các list → deploy gói 1.0.0.19.
+
+## Trước đó (23/12/2026): kiến trúc, menu mobile, xóa đơn hàng loạt
 
 - **Kiến trúc theo `DESIGN_SYSTEM.md`:** component không còn gọi `services/`, đi qua `hooks/`; hàm thuần ở `domain/`; trạng thái đơn gom về `constants/orderStatus.ts` và `domain/orderWorkflow.ts`; các file dài đã tách. ESLint chặn import sai chiều.
 - **Giao diện:** mobile có menu đáy, mục quản trị nằm trong bảng trượt lên; bảng không còn vùng cuộn dọc riêng; tablet thu menu còn icon.
@@ -12,7 +22,7 @@ Làm việc ở thư mục gốc, nhánh `main`. Người dùng yêu cầu **kh�
 - Lệnh đọc danh sách tự thử lại khi gặp 429/503. Riêng đọc tồn kho đã có vòng thử lại riêng.
 - Đã thử trên trình duyệt với dữ liệu giả ở 390, 768, 1024, 1366. Đã commit cùng phần giao diện, chưa push. **Chưa chạy trên SharePoint thật, chưa deploy.** Đã đóng gói 1.0.0.18.
 - **Còn lệch với rule:** `updateTransactionStatus`, `updateOrderPaymentStatus` vẫn ghi với `IF-MATCH: *` (đọc lại rồi mới ghi), hai admin thao tác cùng lúc trên một đơn vẫn có thể ghi đè nhau.
-- **Bước tiếp theo:** push → deploy gói 1.0.0.18 → thử xóa một đơn thử nghiệm trên site thật.
+- **Bước tiếp theo:** sau khi deploy gói 1.0.0.19, thử xóa một đơn thử nghiệm trên site thật.
 
 ## Giao diện theo DESIGN_UI của phvb (23/12/2026)
 

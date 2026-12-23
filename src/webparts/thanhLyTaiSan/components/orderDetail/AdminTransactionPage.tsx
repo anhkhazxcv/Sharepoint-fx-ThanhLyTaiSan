@@ -39,10 +39,11 @@ export function AdminTransactionPage(props: IAdminTransactionPageProps): React.R
 
   if (!props.orders.length) {
     return (
-      <section className={styles.page}>
+      <section className={styles.card}>
+        <PageHeader title="Quản lý giao dịch" />
         <EmptyState
           title="Chưa có giao dịch nào"
-          description="Danh sách giao dịch admin sẽ hiển thị tại đây khi SharePoint có dữ liệu đơn hàng."
+          description="Đơn hàng của nhân viên sẽ hiển thị tại đây."
         />
       </section>
     );
@@ -51,26 +52,16 @@ export function AdminTransactionPage(props: IAdminTransactionPageProps): React.R
   return (
     <section className={styles.card} ref={listSectionRef}>
       <PageHeader
-        title="Quản lý giao dịch admin"
-        subtitle="Theo dõi toàn bộ đơn hàng và lọc theo mã đơn, thanh toán, bàn giao."
-        meta={<span className={styles.summaryChip}>Tổng giao dịch: {list.filteredOrders.length}</span>}
+        title="Quản lý giao dịch"
+        subtitle="Xác nhận thanh toán, bàn giao và xử lý đơn hàng."
         actions={
           <AppButton variant="secondary" onClick={(): void => setIsExportDialogOpen(true)}>
-            Xuất giao dịch
+            Xuất Excel
           </AppButton>
         }
       />
 
-      <AdminOrderFilters
-        searchValue={list.searchValue}
-        paymentFilter={list.paymentFilter}
-        handoverFilter={list.handoverFilter}
-        paymentStatuses={list.paymentStatuses}
-        handoverStatuses={list.handoverStatuses}
-        onSearchChange={list.setSearchValue}
-        onPaymentFilterChange={list.setPaymentFilter}
-        onHandoverFilterChange={list.setHandoverFilter}
-      />
+      <AdminOrderFilters list={list} totalCount={props.orders.length} />
 
       <AdminBulkActionBar
         allSelectableSelected={list.isAllSelected}
@@ -84,7 +75,12 @@ export function AdminTransactionPage(props: IAdminTransactionPageProps): React.R
       />
 
       {!list.filteredOrders.length ? (
-        <div className={styles.noResult}>Không tìm thấy giao dịch phù hợp với điều kiện lọc.</div>
+        <EmptyState
+          title="Không tìm thấy giao dịch phù hợp"
+          description="Thử đổi từ khóa hoặc bộ lọc."
+          actionLabel="Xóa bộ lọc"
+          onAction={list.clearFilters}
+        />
       ) : (
         <>
           <AdminOrderList list={list} isProcessing={props.isProcessing} onOpenOrder={props.onOpenOrder} />

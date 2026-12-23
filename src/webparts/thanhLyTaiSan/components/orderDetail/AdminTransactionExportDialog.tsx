@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { ConfirmDialog, DialogSection } from '../common';
+import { DateField } from '../common/DateField';
 import { buildTransactionExportRows, filterOrdersByDateRange } from '../domain/transactionExportUtils';
 import { useExcelExport } from '../hooks/useExcelExport';
 import type { IOrderDetail } from '../types';
@@ -80,29 +81,20 @@ export function AdminTransactionExportDialog(props: IAdminTransactionExportDialo
       }}
     >
       <div className={styles.dateRangeRow}>
-        <label className={styles.dateField}>
-          <span className={styles.dateLabel}>Từ ngày</span>
-          <input
-            type="date"
-            className={styles.dateInput}
-            value={fromDateInput}
-            max={toDateInput || undefined}
-            disabled={isExporting}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>): void => setFromDateInput(event.target.value)}
-          />
-        </label>
-
-        <label className={styles.dateField}>
-          <span className={styles.dateLabel}>Đến ngày</span>
-          <input
-            type="date"
-            className={styles.dateInput}
-            value={toDateInput}
-            min={fromDateInput || undefined}
-            disabled={isExporting}
-            onChange={(event: React.ChangeEvent<HTMLInputElement>): void => setToDateInput(event.target.value)}
-          />
-        </label>
+        <DateField
+          label="Từ ngày"
+          value={fromDateInput}
+          max={toDateInput}
+          disabled={isExporting}
+          onChange={setFromDateInput}
+        />
+        <DateField
+          label="Đến ngày"
+          value={toDateInput}
+          min={fromDateInput}
+          disabled={isExporting}
+          onChange={setToDateInput}
+        />
       </div>
 
       {isRangeInvalid ? (

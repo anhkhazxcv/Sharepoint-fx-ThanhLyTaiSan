@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { SelectField } from './SelectField';
 import styles from './PaginationBar.module.scss';
 
 export interface IPaginationBarProps {
@@ -23,22 +24,16 @@ export function PaginationBar(props: IPaginationBarProps): React.ReactElement {
       </div>
 
       <div className={styles.controls}>
-        <label className={styles.pageSizeControl}>
+        <div className={styles.pageSizeControl}>
           <span>Mỗi trang</span>
-          <select
-            value={props.pageSize}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => {
-              props.onPageSizeChange(Number(event.target.value));
-            }}
-            className={styles.pageSizeSelect}
-          >
-            {props.pageSizeOptions.map((option: number) => (
-              <option key={option} value={option}>
-                {option}
-              </option>
-            ))}
-          </select>
-        </label>
+          <SelectField
+            isCompact
+            ariaLabel="Số dòng mỗi trang"
+            value={String(props.pageSize)}
+            options={props.pageSizeOptions.map(String)}
+            onChange={(value: string): void => props.onPageSizeChange(Number(value))}
+          />
+        </div>
 
         <div className={styles.pageNavigation}>
           <button type="button" className={styles.pageButton} onClick={props.onPreviousPage} disabled={props.currentPage === 1}>

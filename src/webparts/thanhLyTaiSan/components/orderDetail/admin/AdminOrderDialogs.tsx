@@ -37,7 +37,7 @@ export function AdminOrderDialogs(props: IAdminOrderDialogsProps): React.ReactEl
         isBlocking={!!props.isProcessing}
         onDismiss={list.closeBulkDialog}
         secondaryAction={{
-          label: 'Huỷ',
+          label: 'Hủy',
           onClick: list.closeBulkDialog,
           disabled: !!props.isProcessing
         }}
@@ -54,14 +54,14 @@ export function AdminOrderDialogs(props: IAdminOrderDialogsProps): React.ReactEl
             <DialogSection>
               <strong>{BULK_LABELS[list.bulkDialogState.actionType].valid}:</strong> {list.bulkDialogState.validOrderIds.length} đơn
             </DialogSection>
-            <DialogSection>
-              <strong>Không hợp lệ:</strong>{' '}
-              {list.bulkDialogState.invalidSummaries.length
-                ? list.bulkDialogState.invalidSummaries
-                    .map((summary: IInvalidSelectionSummary) => summary.count + ' ' + summary.label)
-                    .join(', ')
-                : 'Không có đơn không hợp lệ trong lựa chọn hiện tại.'}
-            </DialogSection>
+            {list.bulkDialogState.invalidSummaries.length > 0 && (
+              <DialogSection>
+                <strong>Bỏ qua:</strong>{' '}
+                {list.bulkDialogState.invalidSummaries
+                  .map((summary: IInvalidSelectionSummary) => summary.count + ' ' + summary.label)
+                  .join(', ')}
+              </DialogSection>
+            )}
             {isBulkDelete && (
               <DialogSection warning>
                 Các đơn này sẽ bị xóa hẳn và tồn kho được hoàn lại. Không thể khôi phục đơn đã xóa.
@@ -78,7 +78,7 @@ export function AdminOrderDialogs(props: IAdminOrderDialogsProps): React.ReactEl
         isBlocking={!!props.isProcessing}
         onDismiss={list.closeDeleteDialog}
         secondaryAction={{
-          label: 'Huỷ',
+          label: 'Hủy',
           onClick: list.closeDeleteDialog,
           disabled: !!props.isProcessing
         }}

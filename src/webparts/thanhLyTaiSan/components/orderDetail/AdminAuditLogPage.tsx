@@ -1,12 +1,15 @@
 import * as React from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import {
+  CheckboxField,
+  SelectField,
   AppButton,
   ConfirmDialog,
   DataGate,
   DataTable,
   DialogSection,
   EmptyState,
+  FilterPanel,
   NoticeBanner,
   PageHeader,
   StatusBadge,
@@ -87,20 +90,19 @@ export function AdminAuditLogPage(props: IAdminAuditLogPageProps): React.ReactEl
       key: 'select',
       header: 'Chọn',
       renderHeader: () => (
-        <input
-          type="checkbox"
+        <CheckboxField
           checked={isAllSelected}
+          indeterminate={!!selectedIds.length}
           disabled={isLoading}
-          aria-label="Chọn tất cả dòng đang hiển thị"
+          ariaLabel="Chọn tất cả dòng đang hiển thị"
           onChange={(): void => setSelectedIds(isAllSelected ? [] : records.map((record: IAuditLogRecord) => record.id))}
         />
       ),
       render: (record: IAuditLogRecord) => (
-        <input
-          type="checkbox"
+        <CheckboxField
           checked={selectedIds.indexOf(record.id) >= 0}
           disabled={isLoading}
-          aria-label={'Chọn dòng log ' + String(record.id)}
+          ariaLabel={'Chọn dòng log ' + String(record.id)}
           onChange={(): void => toggleSelected(record.id)}
         />
       )
@@ -111,8 +113,8 @@ export function AdminAuditLogPage(props: IAdminAuditLogPageProps): React.ReactEl
       cellClassName: styles.nowrap,
       render: (record: IAuditLogRecord) => formatDateTime(record.created)
     },
-    { key: 'user', header: 'Người thực hiện', render: (record: IAuditLogRecord) => record.userName || '-' },
-    { key: 'action', header: 'Thao tác', render: (record: IAuditLogRecord) => record.action },
+    { key: 'user', header: 'Người thực hiện', minWidth: 130, render: (record: IAuditLogRecord) => record.userName || '-' },
+    { key: 'action', header: 'Thao tác', minWidth: 100, render: (record: IAuditLogRecord) => record.action },
     {
       key: 'result',
       header: 'Kết quả',
@@ -133,6 +135,7 @@ export function AdminAuditLogPage(props: IAdminAuditLogPageProps): React.ReactEl
       key: 'detail',
       header: 'Chi tiết',
       cellClassName: styles.detail,
+      isLongText: true,
       render: (record: IAuditLogRecord) => record.detail || '-'
     },
     {
@@ -166,16 +169,14 @@ export function AdminAuditLogPage(props: IAdminAuditLogPageProps): React.ReactEl
       </ConfirmDialog>
       <PageHeader
         title="Nhật ký"
-        subtitle="Mọi lần thay đổi tồn kho và đơn hàng, mới nhất trước. Bấm vào một mã để xem toàn bộ dòng liên quan."
+        subtitle="Mọi thay đổi tồn kho và đơn hàng. Bấm vào một mã để xem các dòng liên quan."
         actions={
           <>
-            <AppButton
-              variant="danger"
-              disabled={isLoading || isDeleting || !selectedIds.length}
-              onClick={(): void => setIsConfirmOpen(true)}
-            >
-              {selectedIds.length ? 'Xóa ' + String(selectedIds.length) + ' dòng' : 'Xóa log'}
-            </AppButton>
+            {selectedIds.length > 0 && (
+              <AppButton variant="danger" disabled={isLoading || isDeleting} onClick={(): void => setIsConfirmOpen(true)}>
+                {'Xóa ' + String(selectedIds.length) + ' dòng'}
+              </AppButton>
+            )}
             <AppButton variant="secondary" disabled={isLoading || isDeleting} onClick={(): void => load()}>
               Tải lại
             </AppButton>
@@ -183,62 +184,31 @@ export function AdminAuditLogPage(props: IAdminAuditLogPageProps): React.ReactEl
         }
       />
 
-      <div className={styles.filterPanel}>
-        <form
-          className={styles.filterField}
-          onSubmit={(event: React.FormEvent<HTMLFormElement>): void => {
-            event.preventDefault();
-            setFilters({ ...filters, searchCode: searchInput.trim() });
-          }}
-        >
-          <label className={styles.filterLabel} htmlFor="audit-log-search">
-            Tìm theo mã (nhập đủ mã)
-          </label>
-          <div className={styles.searchRow}>
-            <input
-              id="audit-log-search"
-              type="text"
-              className={styles.input}
-              placeholder="Mã đơn, mã sản phẩm hoặc mã thao tác"
-              value={searchInput}
-              onChange={(event: React.ChangeEvent<HTMLInputElement>): void => setSearchInput(event.target.value)}
-            />
-            <AppButton type="submit">Tìm</AppButton>
-          </div>
-        </form>
+      <FilterPanel
+        searchValue={searchInput}
+        searchLabel="Tìm theo mã (nhập đủ mã)"
+        searchPlaceholder="Mã đơn, mã sản phẩm hoặc mã thao tác"
+        onSearchChange={setSearchInput}
+        onSearchSubmit={(): void => setFilters({ ...filters, searchCode: searchInput.trim() })}
+        activeCount={(filters.onlyIssues ? 1 : 0) + (filters.action ? 1 : 0)}
+        onClear={(): void => searchCode('')}
+      >
+        <SelectField
+          label="Kết quả"
+          value={filters.onlyIssues ? ISSUES_ONLY : ''}
+          options={[{ value: ISSUES_ONLY, label: 'Cần xử lý' }]}
+          emptyLabel="Tất cả"
+          onChange={(value: string): void => setFilters({ ...filters, onlyIssues: value === ISSUES_ONLY })}
+        />
 
-        <label className={styles.filterField}>
-          <span className={styles.filterLabel}>Kết quả</span>
-          <select
-            className={styles.select}
-            value={filters.onlyIssues ? ISSUES_ONLY : ''}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>): void =>
-              setFilters({ ...filters, onlyIssues: event.target.value === ISSUES_ONLY })
-            }
-          >
-            <option value="">Tất cả</option>
-            <option value={ISSUES_ONLY}>Cần xử lý</option>
-          </select>
-        </label>
-
-        <label className={styles.filterField}>
-          <span className={styles.filterLabel}>Thao tác</span>
-          <select
-            className={styles.select}
-            value={filters.action}
-            onChange={(event: React.ChangeEvent<HTMLSelectElement>): void =>
-              setFilters({ ...filters, action: event.target.value })
-            }
-          >
-            <option value="">Tất cả</option>
-            {AUDIT_ACTIONS.map((action: string) => (
-              <option key={action} value={action}>
-                {action}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+        <SelectField
+          label="Thao tác"
+          value={filters.action}
+          options={AUDIT_ACTIONS}
+          emptyLabel="Tất cả"
+          onChange={(value: string): void => setFilters({ ...filters, action: value })}
+        />
+      </FilterPanel>
 
       <DataGate
         isLoading={isLoading}

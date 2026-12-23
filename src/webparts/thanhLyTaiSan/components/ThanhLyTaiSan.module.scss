@@ -2,27 +2,9 @@
 @import '../styles/liquidation-theme';
 
 .thanhLyTaiSan {
-  @include magTypographyBase;
-  @include phvb-typography-vars;
-  @include phvb-color-vars;
-  @include magStatusVars;
+  @include magRootScope;
   background: $bg-content;
   color: $text-ink;
-  accent-color: $primary-color;
-
-  *,
-  *::before,
-  *::after {
-    box-sizing: border-box;
-    @include phvb-reduced-motion;
-  }
-
-  button,
-  input,
-  select,
-  textarea {
-    font-family: inherit;
-  }
 }
 
 .teams {

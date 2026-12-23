@@ -21,6 +21,29 @@
   color: $text-ink;
 }
 
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  margin-bottom: $space-2;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $primary-color;
+  font-family: inherit;
+  font-size: $font-size-base2;
+  font-weight: $font-weight-bold;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include phvb-focus-ring;
+  }
+}
+
 .subtitle {
   margin: $space-1 0 0;
   font-size: $font-size-base2;
@@ -30,9 +53,12 @@
 
 .aside {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: $space-2;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: $space-2 $space-3;
+  max-width: 60%;
 }
 
 .meta {
@@ -57,11 +83,18 @@
 @include on-tablet-down {
   .header {
     flex-direction: column;
+    gap: $space-3;
   }
 
   .aside {
-    align-items: flex-start;
+    justify-content: flex-start;
     width: 100%;
+    max-width: none;
+  }
+
+  .back {
+    min-height: $btn-min-height-touch;
+    margin-bottom: 0;
   }
 
   .actions {

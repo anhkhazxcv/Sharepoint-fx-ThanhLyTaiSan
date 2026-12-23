@@ -42,7 +42,7 @@ describe('AdminAuditLogPage', () => {
 
   async function click(label: string): Promise<void> {
     const button: HTMLButtonElement = Array.prototype.slice
-      .call(container.querySelectorAll('button'))
+      .call(document.querySelectorAll('button'))
       .filter((item: HTMLButtonElement) => item.textContent === label)[0];
     await act(async () => {
       button.dispatchEvent(new MouseEvent('click', { bubbles: true }));

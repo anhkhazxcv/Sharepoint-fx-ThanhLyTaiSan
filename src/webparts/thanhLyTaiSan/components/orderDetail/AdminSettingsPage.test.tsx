@@ -35,7 +35,7 @@ describe('AdminSettingsPage', () => {
 
   function button(label: string): HTMLButtonElement {
     const matches: HTMLButtonElement[] = Array.prototype.slice
-      .call(container.querySelectorAll('button'))
+      .call(document.querySelectorAll('button'))
       .filter((item: HTMLButtonElement) => item.textContent === label);
     if (!matches.length) {
       throw new Error('Không thấy nút ' + label);
@@ -98,7 +98,7 @@ describe('AdminSettingsPage', () => {
   });
 
   it('chỉ lưu hạn mức đã đổi và không nhận giá trị sai', async () => {
-    const input: Element = container.querySelectorAll('input')[0];
+    const input: Element = document.querySelectorAll('input')[0];
     type(input, '0');
     expect(button('Lưu hạn mức').disabled).toBe(true);
 
@@ -110,23 +110,23 @@ describe('AdminSettingsPage', () => {
   });
 
   it('thêm email vào danh sách chặn, xung đột thì bỏ bản nháp', async () => {
-    type(container.querySelector('input[aria-label="Email cần chặn"]') as Element, 'B@x.com');
+    type(document.querySelector('input[aria-label="Email cần chặn"]') as Element, 'B@x.com');
     await click('Thêm');
     save.mockRejectedValue(createConflictError());
     await click('Lưu danh sách chặn');
 
     expect(save.mock.calls[0].slice(2)).toEqual(['BlackListUser', 'a@x.com;b@x.com', configRecords[2]]);
     expect(mockShowToast.mock.calls[0][0]).toContain('người khác thay đổi');
-    expect(container.textContent).toContain('Danh sách chặn (1)');
+    expect(document.body.textContent).toContain('Danh sách chặn (1)');
   });
 
   it('đổi số tài khoản: cảnh báo số đơn bị ảnh hưởng rồi mới lưu', async () => {
-    expect(container.textContent).toContain('Chưa có tài khoản cho: MGR');
+    expect(document.body.textContent).toContain('Chưa có tài khoản cho: MGR');
     await click('Sửa');
-    type(container.querySelector('[role="dialog"] input') as Element, '0444 555 666');
+    type(document.querySelector('[role="dialog"] input') as Element, '0444 555 666');
     await click('Tiếp tục');
 
-    expect(container.textContent).toContain('2 đơn chưa thanh toán');
+    expect(document.body.textContent).toContain('2 đơn chưa thanh toán');
     expect(saveAccount).not.toHaveBeenCalled();
     await click('Xác nhận lưu');
     expect(saveAccount.mock.calls[0].slice(1)).toEqual([account, 'MAG', '0444555666']);
@@ -137,11 +137,11 @@ describe('AdminSettingsPage', () => {
     const remove = jest.spyOn(bankAccountService, 'deleteBankAccount').mockResolvedValue(undefined);
     await click('Xóa');
     await click('Tiếp tục');
-    expect(container.textContent).toContain('không thể xóa');
+    expect(document.body.textContent).toContain('không thể xóa');
 
     unpaidCount.mockRejectedValue(new Error('403'));
     await click('Tiếp tục');
-    expect(container.textContent).toContain('Không kiểm tra được đơn');
+    expect(document.body.textContent).toContain('Không kiểm tra được đơn');
     expect(remove).not.toHaveBeenCalled();
 
     unpaidCount.mockResolvedValue(0);

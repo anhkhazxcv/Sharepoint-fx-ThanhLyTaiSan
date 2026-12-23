@@ -5,25 +5,6 @@
   color: $text-ink;
 }
 
-.pageHeader {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: $space-3;
-  margin-top: $space-4;
-  margin-bottom: $space-4;
-}
-
-.title {
-  @include ty-detail-title;
-  margin: 0;
-  color: $text-ink;
-}
-
-.toolbarRow {
-  margin-bottom: $space-4;
-}
-
 .tableSection {
   width: 100%;
 }
@@ -32,16 +13,10 @@
   display: flex;
   flex-wrap: wrap;
   gap: $space-2;
-  margin-top: $space-2;
 }
 
 @include on-mobile {
   .page {
     padding: $space-4;
-  }
-
-  .pageHeader {
-    margin-top: $space-3;
-    margin-bottom: $space-3;
   }
 }

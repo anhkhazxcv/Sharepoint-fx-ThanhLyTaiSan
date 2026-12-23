@@ -31,13 +31,15 @@
   @include ty-table-head;
   height: auto;
   padding: $space-2 13px;
+  color: $text-ink2;
+  white-space: nowrap;
 }
 
-.sortableTh {
+.table .sortableTh {
   padding: 0;
 }
 
-.sortActiveTh {
+.table .sortActiveTh {
   background: $primary-light;
 }
 
@@ -55,7 +57,7 @@
   justify-content: flex-start;
   gap: 6px;
   width: 100%;
-  min-height: 44px;
+  min-height: 36px;
   padding: $space-2 13px;
   border: 0;
   background: transparent;
@@ -94,15 +96,92 @@
   align-items: center;
 }
 
-.alignRight {
+.table .alignRight {
   text-align: right;
 }
 
-.alignCenter {
+.table .alignCenter {
   text-align: center;
 }
 
 .alignRight .sortableHeader {
   justify-content: flex-end;
   text-align: right;
+}
+
+.longText {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+// Điện thoại: mỗi dòng thành một thẻ "nhãn: giá trị", không phải cuộn ngang
+@include on-mobile {
+  .tableWrap {
+    overflow-x: visible;
+    border: 0;
+    background: none;
+  }
+
+  .table.table {
+    display: block;
+    min-width: 0;
+    background: none;
+
+    thead {
+      display: none;
+    }
+
+    tbody {
+      display: grid;
+      gap: $space-3;
+    }
+
+    tr {
+      display: block;
+      padding: $space-2 $space-4;
+      border: 1px solid $border-color;
+      border-radius: $radius-card;
+      background: $surface-card;
+    }
+
+    td {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: $space-4;
+      width: auto;
+      min-width: 0;
+      height: auto;
+      min-height: 36px;
+      padding: $space-2 0;
+      color: $text-ink;
+      text-align: right !important;
+      overflow-wrap: anywhere;
+
+      &::before {
+        flex-shrink: 0;
+        content: attr(data-label);
+        color: $text-ink2;
+        font-size: $font-size-base;
+        font-weight: $font-weight-semibold;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      &[data-label='']::before {
+        content: none;
+      }
+
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+
+    tbody tr:hover td {
+      background: none;
+    }
+  }
 }

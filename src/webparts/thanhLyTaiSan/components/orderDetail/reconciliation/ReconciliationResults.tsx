@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { AppButton, DataTable, EmptyState, type IDataTableColumn } from '../../common';
+import { AppButton, CheckboxField, DataTable, EmptyState, SelectField, type IDataTableColumn } from '../../common';
 import type { IBankTransaction } from '../../domain/bankStatementParser';
 import { getExpectedAmount, type IReconcileEntry, type IReconcileResult } from '../../domain/paymentReconciliationUtils';
 import { collectEmails } from '../../domain/reconciliationExportUtils';
@@ -86,24 +86,24 @@ export function ReconciliationResults(props: IReconciliationResultsProps): React
         (candidate: IOrderDetail) => !takenOrderIds[candidate.orderId] || takenOrderIds[candidate.orderId] === entry.key
       );
       return (
-        <select
+        <SelectField
+          isCompact
           className={styles.orderSelect}
+          ariaLabel={'Chọn đơn cho giao dịch ' + entry.transactions[0].txnNo}
           value={assignments[entry.key] || ''}
+          emptyLabel="Chọn đơn…"
           disabled={!canWrite}
-          aria-label={'Chọn đơn cho giao dịch ' + entry.transactions[0].txnNo}
-          onChange={(event: React.ChangeEvent<HTMLSelectElement>): void => assignOrder(entry.key, event.target.value)}
-        >
-          <option value="">Chọn đơn…</option>
-          {options.map((candidate: IOrderDetail) => (
-            <option key={candidate.orderId} value={candidate.orderId}>
-              {(candidate.orderId === entry.suggestedOrderId ? '★ ' : '') +
-                candidate.orderCode +
-                ' · ' +
-                candidate.buyerName +
-                (candidate.buyerEmail ? ' (' + candidate.buyerEmail + ')' : '')}
-            </option>
-          ))}
-        </select>
+          options={options.map((candidate: IOrderDetail) => ({
+            value: candidate.orderId,
+            label:
+              (candidate.orderId === entry.suggestedOrderId ? 'Gợi ý: ' : '') +
+              candidate.orderCode +
+              ' · ' +
+              candidate.buyerName +
+              (candidate.buyerEmail ? ' (' + candidate.buyerEmail + ')' : '')
+          }))}
+          onChange={(value: string): void => assignOrder(entry.key, value)}
+        />
       );
     }
 
@@ -112,11 +112,10 @@ export function ReconciliationResults(props: IReconciliationResultsProps): React
     }
 
     return (
-      <input
-        type="checkbox"
+      <CheckboxField
         checked={!!selectedKeys[entry.key]}
         disabled={!canWrite}
-        aria-label={'Chọn xác nhận đơn ' + (entry.order ? entry.order.orderCode : '')}
+        ariaLabel={'Chọn xác nhận đơn ' + (entry.order ? entry.order.orderCode : '')}
         onChange={(): void => toggleSelected(entry.key)}
       />
     );

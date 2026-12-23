@@ -3,7 +3,7 @@ import type { IOrderDetail } from '../types';
 import type { IAssetMonitorRecord } from '../domain/assetMonitorUtils';
 import { getAssetStockStatusLabel, getAssetStockStatusVariant, type IAssetOrderLink } from '../domain/assetMonitorUtils';
 import { AppButton, StatusBadge, getStatusBadgeVariantFromOrderStatus } from '../common';
-import { CloseIcon } from '../MagIcons';
+import { SidePanel } from '../common/SidePanel';
 import { formatCurrency, formatDate } from '../utils/format';
 import styles from './AdminAssetDetailPanel.module.scss';
 
@@ -33,19 +33,12 @@ export function AdminAssetDetailPanel(props: IAdminAssetDetailPanelProps): React
   const { asset } = props.record;
 
   return (
-    <aside className={styles.panel} role="dialog" aria-modal="true" aria-labelledby="admin-asset-detail-title">
-      <div className={styles.header}>
-        <div>
-          <h3 id="admin-asset-detail-title" className={styles.title}>
-            {asset.assetName}
-          </h3>
-          <span className={styles.subtitle}>Mã: {asset.assetCode}</span>
-        </div>
-        <button type="button" className={styles.closeButton} onClick={props.onClose} aria-label="Đóng chi tiết">
-          <CloseIcon size={14} />
-        </button>
-      </div>
-
+    <SidePanel
+      title={asset.assetName}
+      titleId="admin-asset-detail-title"
+      subtitle={'Mã: ' + asset.assetCode}
+      onDismiss={props.onClose}
+    >
       <div className={styles.body}>
         <div className={styles.imageWrap}>
           {asset.imageUrl ? (
@@ -87,7 +80,7 @@ export function AdminAssetDetailPanel(props: IAdminAssetDetailPanelProps): React
             <strong>{asset.legalEntity || 'Chưa có'}</strong>
           </div>
           <div>
-            <span className={styles.metaLabel}>Site</span>
+            <span className={styles.metaLabel}>Địa điểm</span>
             <strong>{asset.site || 'Chưa có'}</strong>
           </div>
           <div>
@@ -173,6 +166,6 @@ export function AdminAssetDetailPanel(props: IAdminAssetDetailPanelProps): React
           )}
         </section>
       </div>
-    </aside>
+    </SidePanel>
   );
 }

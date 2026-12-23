@@ -1,6 +1,6 @@
 import * as React from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
-import { AppButton, EmptyState, PageHeader, PaginationBar, StatCard } from '../common';
+import { AppButton, EmptyState, LoadingState, PageHeader, PaginationBar, StatCard, StatGrid } from '../common';
 import { useAssetMonitor, type IAssetMonitor } from '../hooks/useAssetMonitor';
 import type { IAssetItem, IOrderDetail, IUserTransactionRecord } from '../types';
 import { formatCurrency } from '../utils/format';
@@ -79,18 +79,24 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
   }
 
   const importButton: React.ReactElement = (
-    <AppButton variant="secondary" onClick={(): void => setIsImportDialogOpen(true)}>
-      Import sản phẩm
+    <AppButton variant="primary" onClick={(): void => setIsImportDialogOpen(true)}>
+      Nhập từ Excel
     </AppButton>
   );
 
   if (isLoading) {
-    return <div className={styles.loadingState}>Đang tải dữ liệu giám sát tài sản...</div>;
+    return (
+      <section className={styles.card}>
+        <PageHeader title="Quản lý tài sản" />
+        <LoadingState message="Đang tải dữ liệu tài sản..." />
+      </section>
+    );
   }
 
   if (loadError) {
     return (
-      <section className={styles.page}>
+      <section className={styles.card}>
+        <PageHeader title="Quản lý tài sản" />
         <EmptyState
           title={loadError}
           actionLabel="Thử lại"
@@ -104,11 +110,11 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
 
   if (!props.assets.length) {
     return (
-      <section className={styles.page}>
-        <PageHeader title="Giám sát tài sản" subtitle="Import hoặc đối soát tài sản từ SharePoint." actions={importButton} />
+      <section className={styles.card}>
+        <PageHeader title="Quản lý tài sản" actions={importButton} />
         <EmptyState
           title="Chưa có tài sản nào"
-          description="Danh sách tài sản sẽ hiển thị khi SharePoint có dữ liệu trong lstSanPham."
+          description="Nhập danh sách tài sản từ file Excel để bắt đầu."
         />
         {renderImportDialog()}
       </section>
@@ -116,30 +122,29 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
   }
 
   return (
-    <section className={styles.page}>
+    <section className={styles.card}>
       <PageHeader
-        title="Giám sát tài sản"
-        subtitle="Đối soát tồn kho, đơn đã đăng ký mua và hàng đang trong giỏ."
-        meta={<span className={styles.summaryChip}>{filteredRecords.length} mã tài sản</span>}
+        title="Quản lý tài sản"
+        subtitle="Tồn kho, số lượng đã đăng ký mua và đang trong giỏ."
         actions={
-          <div className={styles.headerActions}>
-            {importButton}
+          <>
             <AppButton variant="danger" onClick={(): void => setIsDeleteAllDialogOpen(true)}>
-              Xóa tất cả sản phẩm
+              Xóa tất cả
             </AppButton>
-          </div>
+            {importButton}
+          </>
         }
       />
 
-      <div className={styles.kpiGrid}>
-        <StatCard label="Tổng mã tài sản" value={kpi.totalCount} />
+      <StatGrid>
+        <StatCard label="Mã tài sản" value={kpi.totalCount} />
         <StatCard label="Còn hàng" value={kpi.availableCount} />
         <StatCard label="Sắp hết" value={kpi.lowStockCount} />
         <StatCard label="Hết hàng" value={kpi.soldOutCount} />
-        <StatCard label="Giá trị tồn còn lại" value={formatCurrency(kpi.remainingInventoryValue)} />
-      </div>
+        <StatCard label="Giá trị tồn" value={formatCurrency(kpi.remainingInventoryValue)} />
+      </StatGrid>
 
-      <AdminAssetFilters monitor={monitor} />
+      <AdminAssetFilters monitor={monitor} totalCount={props.assets.length} />
 
       {!filteredRecords.length ? (
         <EmptyState
@@ -156,16 +161,13 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
       )}
 
       {selectedRecord && (
-        <>
-          <button type="button" className={styles.backdrop} aria-label="Đóng chi tiết" onClick={(): void => monitor.setSelectedProductCode(undefined)} />
-          <AdminAssetDetailPanel
-            record={selectedRecord}
-            relatedOrders={monitor.relatedOrders}
-            lowStockThreshold={props.lowStockThreshold}
-            onClose={(): void => monitor.setSelectedProductCode(undefined)}
-            onOpenOrder={props.onOpenOrder}
-          />
-        </>
+        <AdminAssetDetailPanel
+          record={selectedRecord}
+          relatedOrders={monitor.relatedOrders}
+          lowStockThreshold={props.lowStockThreshold}
+          onClose={(): void => monitor.setSelectedProductCode(undefined)}
+          onOpenOrder={props.onOpenOrder}
+        />
       )}
 
       {renderImportDialog()}

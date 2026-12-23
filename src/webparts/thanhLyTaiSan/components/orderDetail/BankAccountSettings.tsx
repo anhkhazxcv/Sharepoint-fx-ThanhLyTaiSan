@@ -1,6 +1,6 @@
 import * as React from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
-import { AppButton, ConfirmDialog, DataGate, DataTable, EmptyState, NoticeBanner, type IDataTableColumn } from '../common';
+import { AppButton, ConfirmDialog, DataGate, DataTable, EmptyState, NoticeBanner, SelectField, type IDataTableColumn } from '../common';
 import { useBankAccounts } from '../hooks/useBankAccounts';
 import type { IAssetItem, IBankAccount } from '../types';
 import { buildVietQrImageUrl, DEFAULT_QR_BANK_SLUG } from '../domain/vietQr';
@@ -194,24 +194,15 @@ export function BankAccountSettings(props: IBankAccountSettingsProps): React.Rea
             </>
           ) : (
             <>
-              <label className={styles.field}>
-                <span className={styles.label}>Pháp nhân</span>
-                <select
-                  className={styles.input}
-                  value={form.legalEntity}
-                  disabled={isBusy}
-                  onChange={(event: React.ChangeEvent<HTMLSelectElement>): void =>
-                    setForm({ ...form, legalEntity: event.target.value })
-                  }
-                >
-                  <option value="">Chọn pháp nhân</option>
-                  {entityOptions.map((entity: string) => (
-                    <option key={entity} value={entity}>
-                      {entity}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <SelectField
+                className={styles.selectField}
+                label="Pháp nhân"
+                value={form.legalEntity}
+                placeholder="Chọn pháp nhân"
+                options={entityOptions}
+                disabled={isBusy}
+                onChange={(value: string): void => setForm({ ...form, legalEntity: value })}
+              />
               <label className={styles.field}>
                 <span className={styles.label}>Số tài khoản</span>
                 <input

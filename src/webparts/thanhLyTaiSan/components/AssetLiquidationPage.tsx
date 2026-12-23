@@ -2,11 +2,11 @@ import * as React from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { AssetGrid } from './AssetGrid';
 import { FilterBar } from './FilterBar';
-import { ConfirmDialog, DialogSection, EmptyState, NoticeBanner, PaginationBar, StatCard } from './common';
+import { ConfirmDialog, DialogSection, EmptyState, NoticeBanner, PageHeader, PaginationBar } from './common';
 import { LoadingOverlay } from './LoadingOverlay';
 import type { IAssetItem, ICartItem, IOrderDetail } from './types';
 import { DEFAULT_MAX_ORDER } from './constants/configDefaults';
-import { getSortLabel, getUniqueValues, type TAssetSortOption } from './domain/assetCatalog';
+import { getUniqueValues, type TAssetSortOption } from './domain/assetCatalog';
 import { useAddToCart } from './hooks/useAddToCart';
 import { useAssetCatalogFilters } from './hooks/useAssetCatalogFilters';
 import { useBuyNow } from './hooks/useBuyNow';
@@ -50,7 +50,6 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
     visibleAssets,
     activeFilterChips,
     handleFilterChange,
-    handleRemoveFilterChip,
     handleClearAllFilters
   } = useAssetCatalogFilters(assets);
   const { pageItems, paginationProps } = usePagination<IAssetItem>(
@@ -85,11 +84,6 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
     });
     return quantities;
   }, [cartItems]);
-  const availableAssetCount: number = React.useMemo(
-    () => assets.filter((asset: IAssetItem) => asset.isVisibleToBuyer && asset.quantity > 0).length,
-    [assets]
-  );
-
   const { quantityInputs, quantityErrors, submittingAssetIds, handleQuantityChange, handleAddToCart } = useAddToCart({
     siteUrl: props.siteUrl,
     spHttpClient: props.spHttpClient,
@@ -147,30 +141,28 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
         )}
       </ConfirmDialog>
 
-      <section className={styles.hero}>
-        <div className={styles.heroContent}>
-          <div className={styles.heroEyebrow}>Nền tảng thanh lý tài sản nội bộ</div>
-          <h1 className={styles.pageTitle}>Đăng ký mua tài sản dành cho cán bộ nhân viên</h1>
-          <div className={styles.heroActions}>
-            <span className={styles.primaryChip}>Đang mở bán: {availableAssetCount} tài sản</span>
-            <span className={styles.secondaryChip}>Giỏ hàng hiện có: {cartQuantity} sản phẩm</span>
+      <PageHeader
+        title="Đăng ký mua"
+        subtitle="Tài sản thanh lý dành cho cán bộ nhân viên."
+        meta={
+          <div className={styles.limit}>
+            <span>Còn được mua</span>
+            <strong>
+              {remainingLimit}/{purchaseLimit}
+            </strong>
+            <span>tài sản</span>
+            {cartQuantity > 0 && <span>· {cartQuantity} trong giỏ</span>}
           </div>
-        </div>
-      </section>
+        }
+      />
 
-      <section className={styles.statsGrid}>
-        <StatCard
-          label="Tài sản phù hợp bộ lọc"
-          value={visibleAssets.length}
-          meta={`Trên tổng số ${buyerAssets.length} tài sản`}
-        />
-        <StatCard
-          label="Giới hạn còn lại"
-          value={remainingLimit}
-          meta={`Đã mua ${props.purchasedCount}/${purchaseLimit} tài sản`}
-        />
-        <StatCard label="Giỏ hàng hiện tại" value={cartQuantity} meta="Số lượng sản phẩm đang được chọn mua" />
-      </section>
+      {props.isUserBlacklisted && (
+        <NoticeBanner variant="warning">Tài khoản của bạn không được phép đăng ký mua hàng.</NoticeBanner>
+      )}
+
+      {props.isStopSellingEnabled && (
+        <NoticeBanner variant="warning">Hệ thống đã tạm dừng đăng ký mua. Vui lòng quay lại sau.</NoticeBanner>
+      )}
 
       <FilterBar
         filters={filters}
@@ -178,13 +170,10 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
         sites={sites}
         addresses={addresses}
         searchValue={searchInput}
-        purchasedCount={props.purchasedCount}
-        maxLimit={purchaseLimit}
         resultCount={visibleAssets.length}
         totalCount={buyerAssets.length}
         sortValue={sortValue}
         activeFilterChips={activeFilterChips}
-        onRemoveFilterChip={handleRemoveFilterChip}
         onFilterChange={handleFilterChange}
         onSearchChange={setSearchInput}
         onSortChange={(value: string) => setSortValue(value as TAssetSortOption)}
@@ -192,24 +181,6 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
       />
 
       <section className={styles.contentArea}>
-        <div className={styles.sectionHeader}>
-          <div>
-            <h2 className={styles.sectionTitle}>Danh sách tài sản</h2>
-          </div>
-
-          <div className={styles.sectionHeaderMeta}>
-            <span className={styles.resultPill}>Sắp xếp: {getSortLabel(sortValue)}</span>
-          </div>
-        </div>
-
-        {props.isUserBlacklisted && (
-          <NoticeBanner variant="warning">Tài khoản của bạn không được phép đăng ký mua hàng.</NoticeBanner>
-        )}
-
-        {props.isStopSellingEnabled && (
-          <NoticeBanner variant="warning">Hệ thống đã tạm dừng đăng ký mua. Vui lòng quay lại sau.</NoticeBanner>
-        )}
-
         {isLoadingAssets ? (
           <div className={styles.skeletonGrid} aria-label="Đang tải danh sách tài sản">
             {[0, 1, 2, 3, 4, 5, 6, 7].map((item: number) => (

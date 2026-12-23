@@ -86,22 +86,17 @@
   text-align: center;
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  z-index: $z-overlay;
-  display: flex;
+// Lặp class để thắng style Fluent Modal chèn lúc chạy
+.overlay.overlay {
   align-items: flex-end;
-  background: $color-overlay;
 }
 
-.sheet {
+.sheet.sheet {
   width: 100%;
-  max-height: 92dvh;
+  max-height: 92vh;
   padding: $space-2 $mobile-gutter calc(#{$space-4} + env(safe-area-inset-bottom));
   overflow-y: auto;
   border-radius: $radius-card $radius-card 0 0;
-  background: $surface-card;
 }
 
 .sheetHeader {

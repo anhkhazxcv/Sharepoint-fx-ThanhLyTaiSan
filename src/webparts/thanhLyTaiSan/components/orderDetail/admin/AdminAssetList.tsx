@@ -1,6 +1,5 @@
 import * as React from 'react';
-import { DataTable, StatusBadge, type IDataTableColumn, type IDataTableSortState } from '../../common';
-import { MAG_MEDIA_QUERIES } from '../../constants/breakpoints';
+import { AssetThumb, DataTable, StatusBadge, type IDataTableColumn, type IDataTableSortState } from '../../common';
 import {
   getAssetStockStatusLabel,
   getAssetStockStatusVariant,
@@ -8,7 +7,6 @@ import {
   type IAssetMonitorSortState
 } from '../../domain/assetMonitorUtils';
 import type { IAssetMonitor } from '../../hooks/useAssetMonitor';
-import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { formatCurrency } from '../../utils/format';
 import styles from '../AdminAssetMonitorPage.module.scss';
 
@@ -17,25 +15,11 @@ export interface IAdminAssetListProps {
   lowStockThreshold: number;
 }
 
-/** Danh sách tài sản: bảng trên màn hình rộng, thẻ trên màn hình hẹp. */
 export function AdminAssetList(props: IAdminAssetListProps): React.ReactElement {
-  const isDesktopLayout: boolean = useMediaQuery(MAG_MEDIA_QUERIES.aboveTablet);
   const { pageItems, sortState, setSortState, setSelectedProductCode } = props.monitor;
 
   const tableColumns: IDataTableColumn<IAssetMonitorRecord>[] = React.useMemo(
     () => [
-      {
-        key: 'image',
-        header: 'Ảnh',
-        headerClassName: styles.thumbCell,
-        cellClassName: styles.thumbCell,
-        render: (record: IAssetMonitorRecord) =>
-          record.asset.imageUrl ? (
-            <img src={record.asset.imageUrl} alt="" className={styles.thumb} />
-          ) : (
-            <span className={styles.thumbFallback}>N/A</span>
-          )
-      },
       {
         key: 'assetCode',
         header: 'Mã',
@@ -47,14 +31,18 @@ export function AdminAssetList(props: IAdminAssetListProps): React.ReactElement 
         key: 'assetName',
         header: 'Tên tài sản',
         sortable: true,
+        minWidth: 240,
         render: (record: IAssetMonitorRecord) => (
-          <button
-            type="button"
-            className={styles.nameButton}
-            onClick={(): void => setSelectedProductCode(record.asset.assetCode)}
-          >
-            {record.asset.assetName}
-          </button>
+          <div className={styles.assetCell}>
+            <AssetThumb src={record.asset.imageUrl} size="sm" />
+            <button
+              type="button"
+              className={styles.nameButton}
+              onClick={(): void => setSelectedProductCode(record.asset.assetCode)}
+            >
+              {record.asset.assetName}
+            </button>
+          </div>
         )
       },
       {
@@ -77,17 +65,6 @@ export function AdminAssetList(props: IAdminAssetListProps): React.ReactElement 
         )
       },
       {
-        key: 'visible',
-        header: 'Hiển thị',
-        sortable: true,
-        render: (record: IAssetMonitorRecord) => (
-          <StatusBadge
-            label={record.asset.isVisibleToBuyer ? 'Có' : 'Không'}
-            variant={record.asset.isVisibleToBuyer ? 'success' : 'neutral'}
-          />
-        )
-      },
-      {
         key: 'price',
         header: 'Giá',
         sortable: true,
@@ -95,24 +72,6 @@ export function AdminAssetList(props: IAdminAssetListProps): React.ReactElement 
         cellClassName: styles.numCell,
         render: (record: IAssetMonitorRecord) =>
           record.asset.price > 0 ? formatCurrency(record.asset.price) : 'Miễn phí'
-      },
-      {
-        key: 'legalEntity',
-        header: 'Pháp nhân',
-        sortable: true,
-        render: (record: IAssetMonitorRecord) => record.asset.legalEntity || '-'
-      },
-      {
-        key: 'site',
-        header: 'Site',
-        sortable: true,
-        render: (record: IAssetMonitorRecord) => record.asset.site || '-'
-      },
-      {
-        key: 'condition',
-        header: 'Tình trạng',
-        sortable: true,
-        render: (record: IAssetMonitorRecord) => record.asset.condition || '-'
       },
       {
         key: 'soldQty',
@@ -131,10 +90,35 @@ export function AdminAssetList(props: IAdminAssetListProps): React.ReactElement 
         render: (record: IAssetMonitorRecord) => record.cartQty
       },
       {
-        key: 'unit',
-        header: 'Đơn vị',
+        key: 'legalEntity',
+        header: 'Pháp nhân, địa điểm',
         sortable: true,
-        render: (record: IAssetMonitorRecord) => record.asset.unitOfMeasure || '-'
+        minWidth: 180,
+        render: (record: IAssetMonitorRecord) => (
+          <div className={styles.entity}>
+            <span>{record.asset.legalEntity || '-'}</span>
+            {record.asset.site && <span className={styles.site}>{record.asset.site}</span>}
+          </div>
+        )
+      },
+      {
+        key: 'visible',
+        header: 'Hiển thị',
+        sortable: true,
+        render: (record: IAssetMonitorRecord) => (
+          <StatusBadge
+            label={record.asset.isVisibleToBuyer ? 'Có' : 'Không'}
+            variant={record.asset.isVisibleToBuyer ? 'success' : 'neutral'}
+          />
+        )
+      },
+      {
+        key: 'condition',
+        header: 'Tình trạng',
+        sortable: true,
+        minWidth: 180,
+        isLongText: true,
+        render: (record: IAssetMonitorRecord) => record.asset.condition || '-'
       }
     ],
     [props.lowStockThreshold]
@@ -147,60 +131,15 @@ export function AdminAssetList(props: IAdminAssetListProps): React.ReactElement 
     });
   }
 
-  if (isDesktopLayout) {
-    return (
-      <DataTable
-        items={pageItems}
-        columns={tableColumns}
-        getRowKey={(record: IAssetMonitorRecord) => record.asset.assetCode}
-        sort={sortState}
-        onSortChange={handleTableSortChange}
-        tableClassName={styles.assetMonitorTable}
-        ariaLabel="Bảng giám sát tài sản"
-      />
-    );
-  }
-
   return (
-    <div className={styles.mobileList}>
-      {pageItems.map((record: IAssetMonitorRecord) => (
-        <article key={record.asset.assetCode} className={styles.mobileCard}>
-          <div className={styles.mobileHeader}>
-            <strong>{record.asset.assetCode}</strong>
-            <button type="button" className={styles.nameButton} onClick={(): void => setSelectedProductCode(record.asset.assetCode)}>
-              Chi tiết
-            </button>
-          </div>
-          <div className={styles.mobileRow}>
-            <span>Tên tài sản</span>
-            <strong>{record.asset.assetName}</strong>
-          </div>
-          <div className={styles.mobileRow}>
-            <span>Tồn</span>
-            <strong>{record.asset.quantity}</strong>
-          </div>
-          <div className={styles.mobileRow}>
-            <span>Trạng thái</span>
-            <StatusBadge
-              label={getAssetStockStatusLabel(record.asset.quantity, props.lowStockThreshold)}
-              variant={getAssetStockStatusVariant(record.asset.quantity, props.lowStockThreshold)}
-            />
-          </div>
-          <div className={styles.mobileRow}>
-            <span>Hiển thị cho người mua</span>
-            <StatusBadge
-              label={record.asset.isVisibleToBuyer ? 'Có' : 'Không'}
-              variant={record.asset.isVisibleToBuyer ? 'success' : 'neutral'}
-            />
-          </div>
-          <div className={styles.mobileRow}>
-            <span>Đã đăng ký / Trong giỏ</span>
-            <strong>
-              {record.soldQty} / {record.cartQty}
-            </strong>
-          </div>
-        </article>
-      ))}
-    </div>
+    <DataTable
+      items={pageItems}
+      columns={tableColumns}
+      getRowKey={(record: IAssetMonitorRecord) => record.asset.assetCode}
+      sort={sortState}
+      onSortChange={handleTableSortChange}
+      tableClassName={styles.assetMonitorTable}
+      ariaLabel="Danh sách tài sản"
+    />
   );
 }

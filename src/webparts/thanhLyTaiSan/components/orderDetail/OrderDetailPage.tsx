@@ -4,7 +4,7 @@ import { OrderSummaryCard } from './OrderSummaryCard';
 import { ActionToolbar } from './ActionToolbar';
 import { OrderEditDialog } from './OrderEditDialog';
 import { PaymentManagementTable } from './PaymentManagementTable';
-import { AppButton, ConfirmDialog, DialogSection, NoticeBanner, StatusBadge, getStatusBadgeVariantFromOrderStatus } from '../common';
+import { ConfirmDialog, DialogSection, NoticeBanner, PageHeader, StatusBadge, getStatusBadgeVariantFromOrderStatus } from '../common';
 import { formatCurrency } from '../utils/format';
 import type { IOrderDetail, IOrderLineChange } from '../types';
 import styles from './OrderDetailPage.module.scss';
@@ -84,26 +84,49 @@ export function OrderDetailPage(props: IOrderDetailPageProps): React.ReactElemen
 
   return (
     <div className={styles.page}>
-      <ProcessStepper currentStep={orderDetail.currentStep} />
+      <PageHeader
+        title={'Đơn hàng ' + orderDetail.orderCode}
+        onBack={props.onBack}
+        backLabel="Danh sách đơn"
+        meta={
+          <div className={styles.statusRow}>
+            <StatusBadge
+              label={orderDetail.paymentStatus}
+              variant={getStatusBadgeVariantFromOrderStatus(orderDetail.paymentStatus, 'payment')}
+            />
+            <StatusBadge
+              label={orderDetail.handoverStatus}
+              variant={getStatusBadgeVariantFromOrderStatus(orderDetail.handoverStatus, 'handover')}
+            />
+          </div>
+        }
+        actions={
+          props.isAdmin ? (
+            <ActionToolbar
+              currentStep={orderDetail.currentStep}
+              paymentStatus={orderDetail.paymentStatus}
+              handoverStatus={orderDetail.handoverStatus}
+              isAdmin={!!props.isAdmin}
+              isProcessing={!!props.isActionProcessing}
+              onConfirmPayment={function (): void {
+                setPendingAction('payment');
+              }}
+              onConfirmHandover={function (): void {
+                setPendingAction('handover');
+              }}
+              onEditOrder={
+                props.isAdminView && props.onEditOrder
+                  ? function (): void {
+                      setIsEditing(true);
+                    }
+                  : undefined
+              }
+            />
+          ) : undefined
+        }
+      />
 
-      <header className={styles.pageHeader}>
-        {props.onBack && (
-          <AppButton variant="ghost" onClick={props.onBack}>
-            Quay lại danh sách đơn
-          </AppButton>
-        )}
-        <h1 className={styles.title}>Chi tiết Đơn hàng: {orderDetail.orderCode}</h1>
-        <div className={styles.statusRow}>
-          <StatusBadge
-            label={orderDetail.paymentStatus}
-            variant={getStatusBadgeVariantFromOrderStatus(orderDetail.paymentStatus, 'payment')}
-          />
-          <StatusBadge
-            label={orderDetail.handoverStatus}
-            variant={getStatusBadgeVariantFromOrderStatus(orderDetail.handoverStatus, 'handover')}
-          />
-        </div>
-      </header>
+      <ProcessStepper currentStep={orderDetail.currentStep} />
 
       {!props.isAdminView && (
         <NoticeBanner variant={orderDetail.currentStep === 'Thanh toán' ? 'warning' : 'success'}>
@@ -116,29 +139,6 @@ export function OrderDetailPage(props: IOrderDetailPageProps): React.ReactElemen
         purchaseDate={orderDetail.purchaseDate}
         totalAmount={orderDetail.totalAmount}
       />
-
-      <div className={styles.toolbarRow}>
-        <ActionToolbar
-          currentStep={orderDetail.currentStep}
-          paymentStatus={orderDetail.paymentStatus}
-          handoverStatus={orderDetail.handoverStatus}
-          isAdmin={!!props.isAdmin}
-          isProcessing={!!props.isActionProcessing}
-          onConfirmPayment={function (): void {
-            setPendingAction('payment');
-          }}
-          onConfirmHandover={function (): void {
-            setPendingAction('handover');
-          }}
-          onEditOrder={
-            props.isAdminView && props.onEditOrder
-              ? function (): void {
-                  setIsEditing(true);
-                }
-              : undefined
-          }
-        />
-      </div>
 
       <div className={styles.tableSection}>
         <PaymentManagementTable items={orderDetail.items} isPaid={orderDetail.currentStep !== 'Thanh toán'} />

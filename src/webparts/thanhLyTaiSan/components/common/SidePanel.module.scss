@@ -1,0 +1,51 @@
+@import '../../styles/liquidation-theme';
+
+.panel.panel {
+  :global {
+    .ms-Overlay {
+      background-color: $color-overlay;
+    }
+
+    // Fluent chừa chỗ cho nút đóng riêng, ở đây nút đóng nằm trong tiêu đề
+    .ms-Panel-commands {
+      margin: 0;
+      padding: 0;
+    }
+
+    .ms-Panel-main {
+      border-left: 1px solid $border-color;
+      box-shadow: none;
+    }
+  }
+}
+
+.header {
+  @include phvb-dialog-header;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.title {
+  line-height: $line-height-compact;
+}
+
+.subtitle {
+  display: block;
+  margin-top: $space-1;
+  color: rgba($surface-white, 0.85);
+  font-size: $font-size-base2;
+}
+
+.closeButton {
+  @include phvb-dialog-header-close;
+
+  @include on-mobile {
+    min-width: $btn-min-height-touch;
+    min-height: $btn-min-height-touch;
+  }
+}
+
+.body {
+  padding: $space-4 $space-4 $space-5;
+}

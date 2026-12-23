@@ -131,7 +131,7 @@ export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): Rea
 
       <ConfirmDialog
         isOpen={props.isOpen}
-        title={isResultStep ? 'Kết quả import' : 'Import sản phẩm'}
+        title={isResultStep ? 'Kết quả nhập' : 'Nhập tài sản từ Excel'}
         isBlocking={isBlocking}
         onDismiss={handleClose}
         secondaryAction={
@@ -151,14 +151,14 @@ export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): Rea
               }
             : step === 'preview'
             ? {
-                label: 'Xác nhận import',
+                label: 'Nhập dữ liệu',
                 onClick: (): void => {
                   startImport().then((): undefined => undefined, (): undefined => undefined);
                 }
               }
             : {
-                label: isResultStep ? 'Đóng' : 'Đang import...',
-                loadingLabel: 'Đang import...',
+                label: isResultStep ? 'Đóng' : 'Đang nhập...',
+                loadingLabel: 'Đang nhập...',
                 onClick: handleClose,
                 disabled: isBlocking
               }

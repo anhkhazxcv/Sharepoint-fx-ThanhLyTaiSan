@@ -7,32 +7,6 @@
   margin-bottom: $space-3;
 }
 
-.dateField {
-  display: flex;
-  flex-direction: column;
-  gap: $space-2;
-}
-
-.dateLabel {
-  @include ty-form-label;
-}
-
-.dateInput {
-  @include ty-input;
-  height: $input-height;
-  padding: 0 $space-3;
-  border: 1.5px solid $mag-border-input;
-  border-radius: $radius-control;
-  background: $mag-surface-card;
-  color: $mag-text-body;
-  outline: none;
-
-  &:focus {
-    border-color: $mag-accent-gold;
-    box-shadow: $mag-input-focus-ring;
-  }
-}
-
 @include on-mobile {
   .dateRangeRow {
     grid-template-columns: 1fr;

@@ -1,0 +1,89 @@
+@import '../../styles/liquidation-theme';
+
+.field {
+  position: relative;
+  min-width: 0;
+
+  :global {
+    .ms-TextField .ms-Label {
+      @include ty-form-label;
+      display: block;
+      padding: 0;
+      margin-bottom: $space-2;
+    }
+
+    .ms-TextField-fieldGroup {
+      height: $input-height;
+      border: 1.5px solid $mag-border-input;
+      border-radius: $radius-control;
+      background: $surface-card;
+
+      &:hover {
+        border-color: $mag-accent-gold;
+      }
+
+      &:focus-within {
+        border-color: $primary-color;
+        box-shadow: $mag-input-focus-ring;
+      }
+
+      &::after {
+        display: none;
+      }
+    }
+
+    .ms-TextField-field {
+      @include ty-input;
+      padding: 0 58px 0 $space-3;
+      color: $text-ink;
+    }
+
+    .ms-TextField.is-disabled .ms-TextField-fieldGroup {
+      background: $surface-muted;
+    }
+
+    .ms-DatePicker-event--without-label,
+    .ms-TextField-fieldGroup i {
+      top: 0;
+      right: 0;
+      bottom: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: auto;
+      padding: 0;
+      color: $text-ink2;
+      line-height: 1;
+    }
+  }
+}
+
+.clearButton {
+  position: absolute;
+  right: 34px;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: $input-height;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: $text-ink3;
+  cursor: pointer;
+
+  &:hover {
+    color: $primary-color;
+  }
+
+  &:focus-visible {
+    @include phvb-focus-ring;
+  }
+}
+
+// Có dòng báo lỗi bên dưới thì ô nhập không còn nằm sát đáy
+.field:has(:global(.ms-TextField-errorMessage)) .clearButton {
+  display: none;
+}

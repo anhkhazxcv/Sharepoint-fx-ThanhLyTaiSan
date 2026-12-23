@@ -1,0 +1,108 @@
+@import '../../styles/liquidation-theme';
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: $space-3;
+  margin: 0 0 $space-4;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: $space-3;
+  align-items: start;
+}
+
+.searchField {
+  grid-column: span 2;
+  min-width: 0;
+}
+
+.label {
+  @include ty-form-label;
+  display: block;
+  margin-bottom: $space-2;
+}
+
+.searchRow {
+  display: flex;
+  gap: $space-2;
+}
+
+.searchButton {
+  min-height: $input-height;
+}
+
+.toggle {
+  display: none;
+}
+
+// Các ô lọc nằm thẳng trong lưới cùng ô tìm kiếm
+.fields {
+  display: contents;
+}
+
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2 $space-4;
+  min-height: 20px;
+}
+
+.result {
+  font-size: $font-size-base2;
+  color: $text-ink2;
+}
+
+.clear {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: $primary-color;
+  font-family: inherit;
+  font-size: $font-size-base2;
+  font-weight: $font-weight-bold;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    @include phvb-focus-ring;
+  }
+}
+
+@include on-mobile {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .searchField {
+    grid-column: auto;
+  }
+
+  .label {
+    display: none;
+  }
+
+  .toggle {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .fields {
+    display: none;
+  }
+
+  .fieldsExpanded {
+    display: grid;
+    gap: $space-3;
+  }
+
+  .clear {
+    min-height: $btn-min-height-touch;
+  }
+}

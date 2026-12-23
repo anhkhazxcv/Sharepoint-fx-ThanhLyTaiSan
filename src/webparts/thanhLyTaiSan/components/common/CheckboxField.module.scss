@@ -1,0 +1,55 @@
+@import '../../styles/liquidation-theme';
+
+.checkbox {
+  display: inline-flex;
+  vertical-align: middle;
+
+  :global {
+    .ms-Checkbox-label {
+      align-items: center;
+
+      @include on-mobile {
+        min-height: $btn-min-height-touch;
+      }
+    }
+
+    .ms-Checkbox-checkbox {
+      width: 18px;
+      height: 18px;
+      border-width: 1.5px;
+      border-color: $text-ink2;
+      border-radius: $radius-control;
+      font-size: $font-size-sm;
+    }
+
+    .ms-Checkbox-text {
+      margin-left: $space-2;
+      font-size: inherit;
+      line-height: 1.4;
+    }
+  }
+}
+
+.checkbox:global(.is-checked) :global(.ms-Checkbox-checkbox) {
+  border-color: $primary-color;
+}
+
+// Không có chữ kèm theo: vùng chạm rộng hơn ô vuông
+.iconOnly {
+  :global {
+    .ms-Checkbox-label {
+      justify-content: center;
+      min-width: 32px;
+      min-height: 32px;
+
+      @include on-mobile {
+        min-width: $btn-min-height-touch;
+        min-height: $btn-min-height-touch;
+      }
+    }
+
+    .ms-Checkbox-checkbox {
+      margin: 0;
+    }
+  }
+}

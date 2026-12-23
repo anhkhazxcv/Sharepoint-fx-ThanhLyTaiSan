@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { DiscountIcon, NoImageIcon } from './MagIcons';
+import { NoImageIcon } from './MagIcons';
 import type { IAssetItem, TStatusBadgeVariant } from './types';
 import { formatCurrency } from './utils/format';
 import { getAssetDiscount, type IAssetDiscount } from './utils/assetPrice';
@@ -24,7 +24,7 @@ export interface IAssetCardProps {
 
 function formatDate(value: string): string {
   if (!value) {
-    return 'Chưa có';
+    return '';
   }
 
   const parsedDate: Date = new Date(value);
@@ -53,7 +53,7 @@ function getStatusLabel(asset: IAssetItem): string {
     return 'Hết hàng';
   }
 
-  return asset.statusText || 'Còn hàng';
+  return asset.quantity <= 3 ? 'Sắp hết' : asset.statusText || 'Còn hàng';
 }
 
 function mapAssetStatusVariant(statusVariant: 'soldOut' | 'available' | 'lowStock'): TStatusBadgeVariant {
@@ -137,31 +137,31 @@ function ConditionPreview(props: IConditionPreviewProps): React.ReactElement {
   );
 }
 
-interface IAssetInfoGridProps {
+interface IAssetInfoListProps {
   asset: IAssetItem;
 }
 
-function AssetInfoGrid(props: IAssetInfoGridProps): React.ReactElement {
+function AssetInfoList(props: IAssetInfoListProps): React.ReactElement {
   const { asset } = props;
-  const infoItems: Array<{ label: string; value: string | number; title?: string }> = [
-    { label: 'Số lượng', value: asset.quantity },
-    { label: 'Đơn vị', value: asset.unitOfMeasure || 'Chưa có' },
-    { label: 'Ngày SD', value: formatDate(asset.inServiceDate) },
-    { label: 'Barcode', value: asset.barcode || 'Chưa có', title: asset.barcode },
-    { label: 'Địa chỉ', value: asset.address || 'Chưa có', title: asset.address }
-  ];
+  // Chỉ hiện thông tin có dữ liệu, tránh lặp "Chưa có" trên từng thẻ.
+  const infoItems: Array<{ label: string; value: string }> = [
+    { label: 'Còn lại', value: String(asset.quantity) + (asset.unitOfMeasure ? ' ' + asset.unitOfMeasure : '') },
+    { label: 'Địa chỉ', value: asset.address },
+    { label: 'Ngày sử dụng', value: formatDate(asset.inServiceDate) },
+    { label: 'Barcode', value: asset.barcode }
+  ].filter((item: { label: string; value: string }) => !!item.value);
 
   return (
-    <div className={styles.infoGrid}>
-      {infoItems.map((item: { label: string; value: string | number; title?: string }) => (
+    <dl className={styles.infoList}>
+      {infoItems.map((item: { label: string; value: string }) => (
         <div key={item.label} className={styles.infoItem}>
-          <span className={styles.infoLabel}>{item.label}</span>
-          <strong className={styles.infoValue} title={item.title || String(item.value)}>
+          <dt className={styles.infoLabel}>{item.label}</dt>
+          <dd className={styles.infoValue} title={item.value}>
             {item.value}
-          </strong>
+          </dd>
         </div>
       ))}
-    </div>
+    </dl>
   );
 }
 
@@ -198,10 +198,9 @@ function QuantitySelector(props: IQuantitySelectorProps): React.ReactElement {
   return (
     <div className={styles.footer}>
       <div className={styles.purchasePanel}>
-        <label className={styles.quantityField} htmlFor={`quantity-${props.asset.id}`}>
-          <span className={styles.quantityLabel}>Số lượng</span>
+        <div className={styles.quantityField}>
           <input
-            id={`quantity-${props.asset.id}`}
+            aria-label={'Số lượng ' + props.asset.assetName}
             className={`${styles.quantityInput} ${props.errorMessage ? styles.quantityError : ''}`}
             type="number"
             min={1}
@@ -213,7 +212,7 @@ function QuantitySelector(props: IQuantitySelectorProps): React.ReactElement {
             aria-invalid={!!props.errorMessage}
             onChange={(event: React.ChangeEvent<HTMLInputElement>) => props.onQuantityChange(props.asset.id, event.target.value)}
           />
-        </label>
+        </div>
 
         <AppButton
           variant="primary"
@@ -319,43 +318,30 @@ function AssetCardComponent(props: IAssetCardProps): React.ReactElement {
       </div>
 
       <div className={styles.content}>
-        <div className={styles.companyRow}>
-          {asset.legalEntity && (
-            <span className={styles.legalEntityText} title={asset.legalEntity}>
-              {asset.legalEntity}
-            </span>
-          )}
-          <span className={styles.locationText} title={asset.site}>
-            {asset.site || 'Chưa cập nhật địa điểm'}
-          </span>
-        </div>
-
         <div className={styles.titleBlock}>
-          <h3 className={styles.title} title={asset.assetName}>{asset.assetName}</h3>
-          <div className={styles.assetCode} title={asset.assetCode}>Mã: {asset.assetCode}</div>
+          <h2 className={styles.title} title={asset.assetName}>{asset.assetName}</h2>
+          <div className={styles.metaText} title={asset.assetCode + ' · ' + asset.site}>
+            {asset.assetCode} · {asset.site || 'Chưa cập nhật địa điểm'}
+          </div>
+          {asset.legalEntity && (
+            <div className={styles.metaText} title={asset.legalEntity}>
+              {asset.legalEntity}
+            </div>
+          )}
         </div>
 
         <div className={styles.priceBlock}>
+          <strong className={`${styles.price} ${isFreePrice ? styles.priceFree : ''}`}>{formatCurrency(asset.price)}</strong>
           {discount && (
-            <div className={styles.originalPriceRow}>
-              <span className={styles.originalPriceLabel}>Giá gốc</span>
-              <span className={styles.originalPriceValue}>{formatCurrency(asset.priceBefore)}</span>
-            </div>
-          )}
-          <span className={styles.priceLabel}>Giá thanh lý</span>
-          <strong className={`${styles.price} ${isFreePrice ? styles.priceFree : ''} ${discount ? styles.priceDiscounted : ''}`}>
-            {formatCurrency(asset.price)}
-          </strong>
-          {discount && (
-            <span className={styles.savingsText}>
-              <DiscountIcon className={styles.savingsIcon} />
-              Tiết kiệm {formatCurrency(discount.savings)} ({discount.percent}%)
+            <span className={styles.originalPrice}>
+              <span className={styles.srOnly}>Giá gốc </span>
+              {formatCurrency(asset.priceBefore)}
             </span>
           )}
         </div>
 
         <ConditionPreview condition={asset.condition} />
-        <AssetInfoGrid asset={asset} />
+        <AssetInfoList asset={asset} />
       </div>
 
       <QuantitySelector

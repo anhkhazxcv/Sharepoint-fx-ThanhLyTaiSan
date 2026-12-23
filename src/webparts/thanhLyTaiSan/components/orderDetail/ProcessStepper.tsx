@@ -20,7 +20,7 @@ export function ProcessStepper(props: IProcessStepperProps): React.ReactElement 
           const isActive: boolean = index === currentIndex;
 
           return (
-            <div key={step} className={styles.stepItem}>
+            <div key={step} className={styles.stepItem} aria-current={isActive ? 'step' : undefined}>
               <div className={styles.stepWrap}>
                 <span
                   className={

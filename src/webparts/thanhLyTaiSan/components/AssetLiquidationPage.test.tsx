@@ -81,7 +81,7 @@ describe('AssetLiquidationPage: mua ngay', () => {
 
   function getButton(label: string): HTMLButtonElement {
     return Array.prototype.slice
-      .call(container.querySelectorAll('button'))
+      .call(document.querySelectorAll('button'))
       .filter((button: HTMLButtonElement) => button.textContent === label)[0];
   }
 

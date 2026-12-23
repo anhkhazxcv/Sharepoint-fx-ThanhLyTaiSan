@@ -1,9 +1,5 @@
 @import '../../styles/liquidation-theme';
 
-.page {
-  padding: $space-5;
-}
-
 .summaryChip {
   display: inline-flex;
   align-items: center;
@@ -25,82 +21,32 @@
   border-radius: $radius-card;
 }
 
-.desktopTable {
-  display: block;
-}
-
-.mobileList {
-  display: none;
-}
-
 .codeCell {
   font-weight: $font-weight-extrabold;
   color: $primary-color;
 }
 
-.mobileCard {
-  padding: $space-4;
-  border: 1px solid $mag-border-default;
-  border-radius: $radius-card;
-  background: $surface-muted;
-}
+.codeLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 
-.mobileHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: $space-2;
-  margin-bottom: $space-3;
-}
+  &:hover {
+    text-decoration: underline;
+  }
 
-.mobileRow {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: $space-3;
-  padding: $space-2 0;
-  border-top: 1px solid $border-color;
-}
-
-.mobileLabel {
-  color: $mag-text-muted;
-  font-size: $mag-font-label;
-  font-weight: $font-weight-bold;
-}
-
-.emptyState {
-  margin: $space-5;
-  min-height: 240px;
-  border: 1px dashed $mag-border-input;
-  border-radius: $radius-card;
-  background: $mag-surface-muted;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: $space-2;
-  padding: $space-5;
-  color: $mag-text-muted;
-  text-align: center;
+  &:focus-visible {
+    @include phvb-focus-ring;
+  }
 }
 
 @include on-mobile {
-  .card,
-  .emptyState {
-    margin: $space-4;
-  }
-
   .card {
+    margin: $space-4;
     padding: $space-4;
     border-radius: $radius-card;
-  }
-
-  .desktopTable {
-    display: none;
-  }
-
-  .mobileList {
-    display: grid;
-    gap: $space-3;
   }
 }

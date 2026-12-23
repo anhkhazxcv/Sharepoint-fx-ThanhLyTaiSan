@@ -39,11 +39,11 @@ describe('MobileBottomNav', () => {
   it('admin mở bảng quản trị, chọn mục thì bảng đóng lại', () => {
     render(true);
     act(() => (container.querySelector('button[aria-controls="mobile-admin-menu"]') as HTMLButtonElement).click());
-    const menu: Element = container.querySelector('#mobile-admin-menu') as Element;
+    const menu: Element = document.querySelector('#mobile-admin-menu') as Element;
     expect(menu.querySelectorAll('a')).toHaveLength(6);
     expect(menu.textContent).toContain('99+');
 
     act(() => (menu.querySelector('a[href="/doi-soat"]') as HTMLAnchorElement).click());
-    expect(container.querySelector('#mobile-admin-menu')).toBeNull();
+    expect(document.querySelector('#mobile-admin-menu')).toBeNull();
   });
 });

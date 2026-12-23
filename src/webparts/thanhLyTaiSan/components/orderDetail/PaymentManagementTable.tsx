@@ -2,7 +2,7 @@ import * as React from 'react';
 import { MAG_MEDIA_QUERIES } from '../constants/breakpoints';
 import { EmptyOrderIcon, LockedIcon, StatusSuccessIcon, WarningIcon } from '../MagIcons';
 import type { IOrderItem } from '../types';
-import { CopyButton } from '../common';
+import { AssetThumb, CopyButton } from '../common';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import { formatCurrency } from '../utils/format';
 import { buildVietQrImageUrl, DEFAULT_QR_BANK_SLUG } from '../domain/vietQr';
@@ -98,18 +98,12 @@ function AssetInfo(props: { item: IOrderItem }): React.ReactElement {
 
   return (
     <div className={styles.assetCell}>
-      <div className={styles.thumbnailWrap}>
-        <img
-          className={styles.thumbnail}
-          src={item.imageUrl}
-          alt={item.assetName}
-        />
-      </div>
+      <AssetThumb src={item.imageUrl} />
       <div className={styles.assetInfo}>
         <div className={styles.assetName}>{item.assetName}</div>
-        <div className={styles.assetMeta}>Mã TS: <strong>{item.assetCode}</strong></div>
+        <div className={styles.assetMeta}>Mã: <strong>{item.assetCode}</strong></div>
         <div className={styles.assetMeta}>Tình trạng: {item.condition}</div>
-        <div className={styles.assetMeta}>Site: {item.site}</div>
+        <div className={styles.assetMeta}>Địa điểm: {item.site}</div>
         <div className={styles.assetQty}>× {item.quantity}</div>
       </div>
     </div>

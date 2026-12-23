@@ -1,0 +1,40 @@
+@import '../../styles/liquidation-theme';
+
+// Fluent vẽ hộp thoại, panel, danh sách chọn ở cuối <body>, ngoài khung .thanhLyTaiSan:
+// phải gắn lại font, biến màu và thứ tự lớp cho đúng design system.
+// Lặp class để thắng style Fluent chèn lúc chạy.
+.layer.layer {
+  @include magRootScope;
+  z-index: $z-overlay;
+}
+
+.callout.callout {
+  @include magTypographyBase;
+  border: 1px solid $border-color;
+  border-radius: $radius-control;
+  box-shadow: $elevation-2;
+
+  :global {
+    .ms-Callout-main {
+      border-radius: $radius-control;
+    }
+
+    .ms-Dropdown-item {
+      min-height: $btn-min-height;
+      font-size: $font-size-body;
+
+      @include on-mobile {
+        min-height: $btn-min-height-touch;
+      }
+    }
+
+    .ms-Dropdown-optionText {
+      white-space: normal;
+    }
+
+    .ms-Dropdown-item.is-selected {
+      color: $primary-color;
+      font-weight: $font-weight-bold;
+    }
+  }
+}

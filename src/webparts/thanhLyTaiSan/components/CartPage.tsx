@@ -115,8 +115,8 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
         message="Đang tạo đơn hàng..."
       />
       <PageHeader
-        title="Quản lý giỏ hàng"
-        subtitle="Cập nhật số lượng, xóa sản phẩm và tạo đơn mua từ các mục đã chọn."
+        title="Giỏ hàng"
+        subtitle="Chọn sản phẩm và số lượng, rồi tạo đơn."
       />
 
       {props.isUserBlacklisted && (

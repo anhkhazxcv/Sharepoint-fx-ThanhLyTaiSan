@@ -1,18 +1,29 @@
 @import '../../styles/liquidation-theme';
 
-.overlay {
-  @include magDialogOverlay;
+// Lặp class để thắng style Fluent Modal chèn lúc chạy
+.overlay.overlay {
+  padding: $space-5;
 }
 
-.card {
+.card.card {
   display: flex;
-  flex-direction: column;
   width: min(100%, 520px);
+  min-width: 0;
   max-height: 94vh;
   overflow: hidden;
   border: 1px solid $border-color;
   border-radius: $radius-card;
   background: $surface-card;
+}
+
+.content.content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-height: 0;
+  max-height: none;
+  overflow: hidden;
 }
 
 .header {
@@ -53,12 +64,12 @@
 
 // Mobile: hộp thoại xác nhận trượt sát đáy, hai nút chia đôi bề ngang
 @include on-mobile {
-  .overlay {
+  .overlay.overlay {
     align-items: flex-end;
     padding: 0;
   }
 
-  .card {
+  .card.card {
     width: 100%;
     max-height: 92vh;
     border-radius: $radius-card $radius-card 0 0;

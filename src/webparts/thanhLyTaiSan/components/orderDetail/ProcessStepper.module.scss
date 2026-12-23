@@ -4,7 +4,8 @@
   background: $mag-surface-card;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-md;
-  padding: $space-4 $space-5;
+  padding: $space-3 $space-5;
+  margin-bottom: $space-4;
 }
 
 .track {
@@ -16,6 +17,12 @@
 
 .stepItem {
   flex: 1;
+
+  // Bước cuối không có đường nối nên không chiếm thêm chỗ
+  &:last-child {
+    flex: 0 0 auto;
+  }
+
   display: flex;
   align-items: center;
 }
@@ -75,27 +82,23 @@
 
 @include on-mobile {
   .stepperCard {
-    padding: $space-4;
-  }
-
-  .track {
-    flex-direction: column;
-    align-items: stretch;
-    gap: $space-3;
-  }
-
-  .stepItem {
-    width: 100%;
+    padding: $space-3;
   }
 
   .stepWrap {
-    flex-direction: row;
-    justify-content: flex-start;
-    gap: $space-3;
-    min-width: 0;
+    min-width: 58px;
+  }
+
+  .stepCircle {
+    width: 28px;
+    height: 28px;
+  }
+
+  .stepLabel {
+    font-size: $font-size-md;
   }
 
   .stepLine {
-    display: none;
+    margin: 0 0 20px;
   }
 }

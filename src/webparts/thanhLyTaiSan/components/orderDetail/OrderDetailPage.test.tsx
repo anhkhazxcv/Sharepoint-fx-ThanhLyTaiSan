@@ -45,7 +45,7 @@ describe('OrderDetailPage', () => {
 
   function clickButton(label: string, last: boolean = false): void {
     const buttons: HTMLButtonElement[] = Array.prototype.slice
-      .call(container.querySelectorAll('button'))
+      .call(document.querySelectorAll('button'))
       .filter((button: HTMLButtonElement) => button.textContent === label);
 
     act(() => {
@@ -94,10 +94,10 @@ describe('OrderDetailPage', () => {
     };
     const isSaveDisabled = (): boolean =>
       Array.prototype.slice
-        .call(container.querySelectorAll('button'))
+        .call(document.querySelectorAll('button'))
         .filter((button: HTMLButtonElement) => button.textContent === 'Lưu thay đổi')[0].disabled;
     const typeQuantity = (value: string): void => {
-      const input = container.querySelector('input[aria-label="Số lượng Laptop"]') as HTMLInputElement;
+      const input = document.querySelector('input[aria-label="Số lượng Laptop"]') as HTMLInputElement;
       act(() => {
         Simulate.change(input, { target: { value } as unknown as EventTarget });
       });
@@ -106,7 +106,7 @@ describe('OrderDetailPage', () => {
     act(() => {
       ReactDOM.render(<OrderDetailPage orderDetail={editable} isAdmin onEditOrder={onEditOrder} />, container);
     });
-    expect(container.textContent).not.toContain('Sửa đơn');
+    expect(document.body.textContent).not.toContain('Sửa đơn');
 
     act(() => {
       ReactDOM.render(<OrderDetailPage orderDetail={editable} isAdmin isAdminView onEditOrder={onEditOrder} />, container);
@@ -135,9 +135,9 @@ describe('OrderDetailPage', () => {
     act(() => {
       ReactDOM.render(<OrderDetailPage orderDetail={order} />, container);
     });
-    expect(container.querySelector('img[alt="QR MAG"]')).not.toBeNull();
-    expect(container.textContent).toContain('muathanhly 123456789012');
-    expect(container.querySelector('[aria-label="Sao chép số tài khoản"]')).not.toBeNull();
+    expect(document.querySelector('img[alt="QR MAG"]')).not.toBeNull();
+    expect(document.body.textContent).toContain('muathanhly 123456789012');
+    expect(document.querySelector('[aria-label="Sao chép số tài khoản"]')).not.toBeNull();
 
     act(() => {
       ReactDOM.render(
@@ -145,7 +145,7 @@ describe('OrderDetailPage', () => {
         container
       );
     });
-    expect(container.querySelector('img[alt="QR MAG"]')).toBeNull();
-    expect(container.textContent).not.toContain('999888');
+    expect(document.querySelector('img[alt="QR MAG"]')).toBeNull();
+    expect(document.body.textContent).not.toContain('999888');
   });
 });
