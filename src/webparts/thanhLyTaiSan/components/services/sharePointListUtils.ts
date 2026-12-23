@@ -4,6 +4,26 @@ const MAX_THROTTLE_RETRIES: number = 3;
 
 export type TSharePointItem = Record<string, unknown>;
 
+const HTTP_PRECONDITION_FAILED: number = 412;
+const CONFLICT_ERROR_NAME: string = 'SharePointConflictError';
+
+/** Dòng dữ liệu đã bị người khác sửa kể từ lúc đọc (ETag không còn khớp). */
+export function createConflictError(): Error {
+  const error: Error = new Error('Dữ liệu vừa được người khác thay đổi.');
+  error.name = CONFLICT_ERROR_NAME;
+  return error;
+}
+
+export function isConflictError(error: unknown): boolean {
+  return !!error && typeof error === 'object' && (error as Error).name === CONFLICT_ERROR_NAME;
+}
+
+/** Chỉ có khi đọc bằng getListItems với includeEtag. */
+export function getODataEtag(item: TSharePointItem): string | undefined {
+  const etag: unknown = item['@odata.etag'];
+  return typeof etag === 'string' && etag.trim() !== '' ? etag : undefined;
+}
+
 export function getStringValue(item: TSharePointItem, candidates: string[], fallback: string = ''): string {
   for (let index: number = 0; index < candidates.length; index += 1) {
     const candidate: string = candidates[index];
@@ -160,7 +180,8 @@ export async function updateListItemById(
   spHttpClient: SPHttpClient,
   listTitle: string,
   itemId: number,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  etag: string = '*'
 ): Promise<void> {
   const requestUrl: string =
     siteUrl.replace(/\/$/, '') +
@@ -176,12 +197,16 @@ export async function updateListItemById(
       headers: {
         Accept: 'application/json;odata.metadata=none',
         'Content-Type': 'application/json;odata.metadata=none',
-        'IF-MATCH': '*',
+        'IF-MATCH': etag,
         'X-HTTP-Method': 'MERGE'
       },
       body: JSON.stringify(payload)
     }
   );
+
+  if (response.status === HTTP_PRECONDITION_FAILED) {
+    throw createConflictError();
+  }
 
   if (!response.ok) {
     const errorText: string = await response.text();
@@ -193,7 +218,8 @@ export async function deleteListItemById(
   siteUrl: string,
   spHttpClient: SPHttpClient,
   listTitle: string,
-  itemId: number
+  itemId: number,
+  etag: string = '*'
 ): Promise<void> {
   const requestUrl: string =
     siteUrl.replace(/\/$/, '') +
@@ -208,11 +234,15 @@ export async function deleteListItemById(
     {
       headers: {
         Accept: 'application/json;odata.metadata=none',
-        'IF-MATCH': '*',
+        'IF-MATCH': etag,
         'X-HTTP-Method': 'DELETE'
       }
     }
   );
+
+  if (response.status === HTTP_PRECONDITION_FAILED) {
+    throw createConflictError();
+  }
 
   if (!response.ok) {
     const errorText: string = await response.text();
@@ -225,7 +255,8 @@ export async function getListItems(
   spHttpClient: SPHttpClient,
   listTitle: string,
   selectFields: string[],
-  filterQuery?: string
+  filterQuery?: string,
+  includeEtag: boolean = false
 ): Promise<TSharePointItem[]> {
   const selectQuery: string = selectFields.length ? '&$select=' + selectFields.join(',') : '';
   const baseRequestUrl: string =
@@ -244,7 +275,7 @@ export async function getListItems(
       SPHttpClient.configurations.v1,
       {
         headers: {
-          Accept: 'application/json;odata.metadata=none'
+          Accept: 'application/json;odata.metadata=' + (includeEtag ? 'minimal' : 'none')
         }
       }
     );

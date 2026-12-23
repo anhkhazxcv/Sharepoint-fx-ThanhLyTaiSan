@@ -8,6 +8,8 @@ import type { IOrderDetail } from './orderDetail/types';
 import type { IAssetFilters, IAssetItem, ICartItem } from './types';
 import { upsertCartItem } from './services/cartService';
 import { checkoutItems } from './services/checkoutService';
+import { isPurchaseRuleError } from './services/purchaseRuleService';
+import { DEFAULT_MAX_ORDER } from './constants/configDefaults';
 import { getStockReservationErrorMessage, isStockReservationError } from './services/orderTransactionService';
 import { formatCurrency } from './utils/format';
 import { scrollToPageTop } from './utils/scrollToPageTop';
@@ -176,7 +178,7 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
   const sites: string[] = React.useMemo(() => getUniqueValues(buyerAssets, 'site'), [buyerAssets]);
   const addresses: string[] = React.useMemo(() => getUniqueValues(buyerAssets, 'address'), [buyerAssets]);
 
-  const purchaseLimit: number = props.maxOrder ?? 5;
+  const purchaseLimit: number = props.maxOrder ?? DEFAULT_MAX_ORDER;
   const remainingLimit: number = Math.max(purchaseLimit - props.purchasedCount, 0);
   const cartQuantity: number = React.useMemo(
     () => cartItems.reduce((sum: number, item: ICartItem) => sum + item.quantity, 0),
@@ -567,8 +569,13 @@ export function AssetLiquidationPage(props: IAssetLiquidationPageProps): React.R
         console.error('Không thể mua ngay', error);
         setIsBuyingNow(false);
         setBuyNowRequest(undefined);
-        refreshAfterBuyNow();
 
+        if (isPurchaseRuleError(error)) {
+          showToast(error.message, 'error');
+          return;
+        }
+
+        refreshAfterBuyNow();
         showToast(
           isStockReservationError(error)
             ? error.code === 'CONFLICT'

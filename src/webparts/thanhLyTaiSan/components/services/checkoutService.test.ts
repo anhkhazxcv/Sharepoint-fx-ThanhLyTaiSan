@@ -1,5 +1,6 @@
 jest.mock('./auditLogService', () => ({ createOperationId: () => 'op', writeAuditLog: jest.fn() }));
 jest.mock('./cartService', () => ({ clearCartItems: jest.fn() }));
+jest.mock('./purchaseRuleService', () => ({ assertCanPurchase: jest.fn() }));
 jest.mock('./orderTransactionService', () => ({
   createTransactionItem: jest.fn(),
   generateUniqueOrderId: jest.fn(),
@@ -14,6 +15,7 @@ import type { ICartItem } from '../types';
 import { writeAuditLog } from './auditLogService';
 import { clearCartItems } from './cartService';
 import { checkoutItems } from './checkoutService';
+import { assertCanPurchase } from './purchaseRuleService';
 import {
   createTransactionItem,
   generateUniqueOrderId,
@@ -53,6 +55,7 @@ describe('checkoutService.checkoutItems', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    (assertCanPurchase as jest.Mock).mockResolvedValue(undefined);
     (reserveStockForOrder as jest.Mock).mockResolvedValue({ deductions });
     (generateUniqueOrderId as jest.Mock).mockResolvedValue('123456789012');
     (createTransactionItem as jest.Mock).mockResolvedValue(undefined);
@@ -69,6 +72,15 @@ describe('checkoutService.checkoutItems', () => {
     ]);
     expect(clearCartItems).not.toHaveBeenCalled();
     expect(restoreStockDeductions).not.toHaveBeenCalled();
+  });
+
+  it('không đủ điều kiện mua thì dừng trước khi giữ tồn kho', async () => {
+    (assertCanPurchase as jest.Mock).mockRejectedValue(new Error('dừng bán'));
+
+    await expect(run(['TS01'])).rejects.toThrow('dừng bán');
+    expect(reserveStockForOrder).not.toHaveBeenCalled();
+    expect(createTransactionItem).not.toHaveBeenCalled();
+    expect(clearCartItems).not.toHaveBeenCalled();
   });
 
   it('không tạo đơn khi không giữ được tồn kho', async () => {

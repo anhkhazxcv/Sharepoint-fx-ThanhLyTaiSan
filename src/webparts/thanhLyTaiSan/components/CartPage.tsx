@@ -8,6 +8,8 @@ import { clearCartItems, upsertCartItem } from './services/cartService';
 import { LoadingOverlay } from './LoadingOverlay';
 import { useToast } from './ToastProvider';
 import { checkoutItems } from './services/checkoutService';
+import { isPurchaseRuleError } from './services/purchaseRuleService';
+import { DEFAULT_MAX_ORDER } from './constants/configDefaults';
 import { getStockReservationErrorMessage, isStockReservationError } from './services/orderTransactionService';
 import { formatCurrency } from './utils/format';
 import styles from './CartPage.module.scss';
@@ -41,7 +43,7 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
   const [updatingProductCodes, setUpdatingProductCodes] = React.useState<string[]>([]);
   const knownProductCodes = React.useRef<string[]>([]);
   const [removingProductCodes, setRemovingProductCodes] = React.useState<string[]>([]);
-  const remainingLimit: number = Math.max((props.maxOrder ?? 5) - props.purchasedCount, 0);
+  const remainingLimit: number = Math.max((props.maxOrder ?? DEFAULT_MAX_ORDER) - props.purchasedCount, 0);
   const cartQuantity: number = React.useMemo(
     () => cartItems.reduce((sum: number, item: ICartItem) => sum + item.quantity, 0),
     [cartItems]
@@ -239,6 +241,11 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
       .catch((error: Error) => {
         // eslint-disable-next-line no-console
         console.error('Không thể tạo đơn mua trên SharePoint', error);
+
+        if (isPurchaseRuleError(error)) {
+          showToast(error.message, 'error');
+          return;
+        }
 
         if (isStockReservationError(error)) {
           props

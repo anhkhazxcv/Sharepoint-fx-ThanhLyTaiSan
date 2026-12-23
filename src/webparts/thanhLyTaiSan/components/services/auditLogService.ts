@@ -108,7 +108,9 @@ export const AUDIT_ACTIONS: string[] = [
   'Xác nhận thanh toán',
   'Xác nhận bàn giao',
   'Import Excel',
-  'Xóa tài sản'
+  'Xóa tài sản',
+  'Đổi cấu hình',
+  'Đổi tài khoản nhận tiền'
 ];
 
 export interface IAuditLogRecord {

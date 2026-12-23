@@ -9,6 +9,7 @@ import styles from './AdminAssetDetailPanel.module.scss';
 export interface IAdminAssetDetailPanelProps {
   record: IAssetMonitorRecord;
   relatedOrders: IAssetOrderLink[];
+  lowStockThreshold: number;
   onClose: () => void;
   onOpenOrder: (order: IOrderDetail) => void;
 }
@@ -71,7 +72,10 @@ export function AdminAssetDetailPanel(props: IAdminAssetDetailPanelProps): React
         <div className={styles.metaGrid}>
           <div>
             <span className={styles.metaLabel}>Trạng thái tồn</span>
-            <StatusBadge label={getAssetStockStatusLabel(asset.quantity)} variant={getAssetStockStatusVariant(asset.quantity)} />
+            <StatusBadge
+              label={getAssetStockStatusLabel(asset.quantity, props.lowStockThreshold)}
+              variant={getAssetStockStatusVariant(asset.quantity, props.lowStockThreshold)}
+            />
           </div>
           <div>
             <span className={styles.metaLabel}>Giá thanh lý</span>

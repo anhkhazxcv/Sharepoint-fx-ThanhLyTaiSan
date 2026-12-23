@@ -54,7 +54,7 @@ Tên list luôn lấy từ `constants/sharePointLists.ts`:
 | `lstDonHang` / `lstChiTietDonHang` | Đơn hàng / dòng đơn | `OrderId` (12 chữ số) |
 | `lstGioHang` / `lstChiTietGioHang` | Giỏ hàng / dòng giỏ | `CartId` + `ProductCode` |
 | `lstThongTinNganHang` | Tài khoản nhận tiền theo pháp nhân | |
-| `lstConfig` | Cấu hình: `StartOrder`, `StopSelling`, `MaxOrder`, `BlackListUser` | `Title`, dự phòng `Label` |
+| `lstConfig` | Cấu hình: `StartOrder`, `StopSelling`, `MaxOrder`, `BlackListUser`, `LowStockThreshold`. Admin sửa ở màn Cấu hình | `Title`, dự phòng `Label` |
 | `lstLog` | Nhật ký tồn kho và đơn hàng để admin đối chiếu | `OperationId` |
 | `Role` | Phân quyền admin | `EmailUser` |
 | `TaiSanImage` | Thư viện ảnh | |
@@ -62,12 +62,12 @@ Tên list luôn lấy từ `constants/sharePointLists.ts`:
 - Dùng helper trong `sharePointListUtils.ts` (`getListItems` đã tự phân trang) và `sharePointBatchUtils.ts` thay vì viết lại fetch.
 - Mọi giá trị đưa vào `$filter` phải qua `escapeODataValue` hoặc `buildOrFilter`.
 - `executeSharePointBatch` không tự chia nhỏ và không throw khi thao tác con lỗi: tối đa 100 thao tác mỗi lần, luôn kiểm tra `failedCount`.
-- `lstConfig` được cache 60 giây; sau khi ghi phải gọi `invalidateConfigCache`.
+- `lstConfig` được cache 60 giây. Ghi qua `saveConfigValue` (kèm ETag, tự xóa cache và ghi log). Tài khoản nhận tiền ghi qua `bankAccountService.ts`.
 
 ## Nghiệp vụ không được phá vỡ
 
 - **Đổi tồn kho** (trừ khi mua, hoàn khi xóa/sửa đơn) chỉ qua `applyStockChanges` trong `stockChangeService.ts`: cộng/trừ trên số mới nhất kèm ETag, gặp 412 thì đọc lại và thử tiếp. Không ghi số tồn tuyệt đối với `IF-MATCH: *`: sẽ đè lượt mua của người khác và gây bán vượt.
-- **Thứ tự checkout** (`checkoutService.ts`, dùng chung cho giỏ hàng và Mua ngay): giữ tồn kho → sinh mã đơn → tạo đơn và chi tiết → xóa giỏ. Tạo đơn lỗi thì dọn đơn tạo dở rồi mới `restoreStockDeductions`; không dọn được thì KHÔNG hoàn tồn, ghi log `Cần kiểm tra`.
+- **Thứ tự checkout** (`checkoutService.ts`, dùng chung cho giỏ hàng và Mua ngay): đọc lại cấu hình và kiểm tra điều kiện mua (`purchaseRuleService.ts`) → giữ tồn kho → sinh mã đơn → tạo đơn và chi tiết → xóa giỏ. Tạo đơn lỗi thì dọn đơn tạo dở rồi mới `restoreStockDeductions`; không dọn được thì KHÔNG hoàn tồn, ghi log `Cần kiểm tra`.
 - **Log** (`auditLogService.ts`, list `lstLog`): ghi ở nền, lỗi ghi log không được làm hỏng thao tác chính.
 - **Trạng thái là chuỗi tiếng Việt lưu trong SharePoint**, so khớp chính xác ở nhiều file. Thanh toán: `Chờ xác nhận` → `Đã thanh toán`. Bàn giao: `Chưa bàn giao` → `Chờ bàn giao` → `Đã bàn giao`. Đổi chữ là hỏng dữ liệu cũ.
 - Chỉ xóa đơn chưa `Đã thanh toán`; xóa đầu đơn trước rồi mới hoàn tồn kho.

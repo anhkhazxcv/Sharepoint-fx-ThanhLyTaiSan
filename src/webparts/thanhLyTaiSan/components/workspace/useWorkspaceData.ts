@@ -5,7 +5,15 @@ import type { IOrderDetail } from '../orderDetail/types';
 import type { IAssetItem, ICartItem } from '../types';
 import { getAssetsFromSharePoint } from '../services/assetCatalogService';
 import { getAllBankInfoByLegalEntity, getBankInfoFromSharePoint, type IBankInfoRecord } from '../services/bankInfoService';
-import { getMaxOrderConfig, getStartOrderConfig, invalidateConfigCache, getStopSellingConfig, isUserBlacklisted as checkUserBlacklisted, updateStartOrderConfig } from '../services/configService';
+import {
+  getLowStockThresholdConfig,
+  getMaxOrderConfig,
+  getStartOrderConfig,
+  getStopSellingConfig,
+  invalidateConfigCache,
+  isUserBlacklisted as checkUserBlacklisted,
+  updateStartOrderConfig
+} from '../services/configService';
 import { isUserAdmin } from '../services/roleService';
 import { getCartItemsByUser, type ICartLineRecord } from '../services/cartService';
 import { sendOrderEmail } from '../services/emailService';
@@ -16,6 +24,7 @@ import {
   type IUserTransactionRecord
 } from '../services/orderTransactionService';
 import { useToast } from '../ToastProvider';
+import { DEFAULT_LOW_STOCK_THRESHOLD, DEFAULT_MAX_ORDER } from '../constants/configDefaults';
 import { LST_SAN_PHAM } from '../constants/sharePointLists';
 import { mapOrderDetailToTransactionRecord, mapTransactionRecordToOrderDetail } from './orderMappers';
 import type { TAdminActionLoading } from './orderActions';
@@ -23,7 +32,15 @@ import { ROUTE_PATHS } from './routePaths';
 
 const MAX_SHAREPOINT_RETRIES: number = 5;
 
-export type TWorkspaceTab = 'register' | 'cart' | 'orders' | 'admin' | 'assets' | 'purchasedItems' | 'reconciliation';
+export type TWorkspaceTab =
+  | 'register'
+  | 'cart'
+  | 'orders'
+  | 'admin'
+  | 'assets'
+  | 'purchasedItems'
+  | 'reconciliation'
+  | 'settings';
 
 function getTabFromPathname(pathname: string): TWorkspaceTab {
   if (pathname.indexOf(ROUTE_PATHS.cart) === 0) {
@@ -44,6 +61,10 @@ function getTabFromPathname(pathname: string): TWorkspaceTab {
 
   if (pathname.indexOf(ROUTE_PATHS.adminReconciliation) === 0) {
     return 'reconciliation';
+  }
+
+  if (pathname.indexOf(ROUTE_PATHS.adminSettings) === 0) {
+    return 'settings';
   }
 
   if (pathname.indexOf(ROUTE_PATHS.orders) === 0) {
@@ -89,6 +110,7 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
   bankInfoMap: Record<string, IBankInfoRecord>;
   hasAdminRole: boolean;
   maxOrder: number;
+  lowStockThreshold: number;
   isStopSellingEnabled: boolean;
   isUserBlacklisted: boolean;
   isSidebarCollapsed: boolean;
@@ -116,6 +138,9 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
   handleRequestOpenSession: () => void;
   handleCancelOpenSession: () => void;
   handleConfirmOpenSession: () => void;
+  handleSessionChanged: (isStarted: boolean) => void;
+  reloadConfig: () => void;
+  reloadBankInfo: () => void;
   isAdminPreSessionMode: boolean;
   checkStartOrderStatus: () => Promise<void>;
 } {
@@ -142,7 +167,8 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
   const [adminOrderLoadError, setAdminOrderLoadError] = React.useState<string>('');
   const [bankInfoMap, setBankInfoMap] = React.useState<Record<string, IBankInfoRecord>>({});
   const [hasAdminRole, setHasAdminRole] = React.useState<boolean>(false);
-  const [maxOrder, setMaxOrder] = React.useState<number>(10);
+  const [maxOrder, setMaxOrder] = React.useState<number>(DEFAULT_MAX_ORDER);
+  const [lowStockThreshold, setLowStockThreshold] = React.useState<number>(DEFAULT_LOW_STOCK_THRESHOLD);
   const [isStopSellingEnabled, setIsStopSellingEnabled] = React.useState<boolean>(false);
   const [isUserBlacklisted, setIsUserBlacklisted] = React.useState<boolean>(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = React.useState<boolean>(false);
@@ -336,7 +362,8 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
       activeTab !== 'admin' &&
       activeTab !== 'assets' &&
       activeTab !== 'purchasedItems' &&
-      activeTab !== 'reconciliation'
+      activeTab !== 'reconciliation' &&
+      activeTab !== 'settings'
     ) {
       return;
     }
@@ -344,12 +371,7 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
     reloadAdminOrders();
   }, [activeTab, canAccessWorkspace, hasAdminRole, reloadAdminOrders]);
 
-  React.useEffect(() => {
-    if (!canAccessWorkspace) {
-      setBankInfoMap({});
-      return;
-    }
-
+  const reloadBankInfo = React.useCallback((): void => {
     getAllBankInfoByLegalEntity(props.siteUrl, props.spHttpClient)
       .then((records: Record<string, IBankInfoRecord>) => {
         if (Object.keys(records).length) {
@@ -377,13 +399,18 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
             // silent
           });
       });
-  }, [canAccessWorkspace, props.siteUrl, props.spHttpClient]);
+  }, [props.siteUrl, props.spHttpClient]);
 
   React.useEffect(() => {
     if (!canAccessWorkspace) {
+      setBankInfoMap({});
       return;
     }
 
+    reloadBankInfo();
+  }, [canAccessWorkspace, reloadBankInfo]);
+
+  const reloadConfig = React.useCallback((): void => {
     getMaxOrderConfig(props.siteUrl, props.spHttpClient)
       .then((value: number): void => {
         setMaxOrder(value);
@@ -391,6 +418,15 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
       .catch((error: Error): void => {
         // eslint-disable-next-line no-console
         console.error('Không thể tải cấu hình MaxOrder', error);
+      });
+
+    getLowStockThresholdConfig(props.siteUrl, props.spHttpClient)
+      .then((value: number): void => {
+        setLowStockThreshold(value);
+      })
+      .catch((error: Error): void => {
+        // eslint-disable-next-line no-console
+        console.error('Không thể tải cấu hình LowStockThreshold', error);
       });
 
     getStopSellingConfig(props.siteUrl, props.spHttpClient)
@@ -412,7 +448,13 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
         console.error('Không thể tải cấu hình BlackListUser', error);
         setIsUserBlacklisted(false);
       });
-  }, [canAccessWorkspace, props.siteUrl, props.spHttpClient, props.userEmail]);
+  }, [props.siteUrl, props.spHttpClient, props.userEmail]);
+
+  React.useEffect(() => {
+    if (canAccessWorkspace) {
+      reloadConfig();
+    }
+  }, [canAccessWorkspace, reloadConfig]);
 
   React.useEffect(() => {
     if (isStartOrderEnabled) {
@@ -576,6 +618,19 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
       .catch((): void => undefined);
   }, [checkStartOrderStatus, hasAdminRole, isOpeningSession, props.siteUrl, props.spHttpClient, showToast]);
 
+  /** Sau khi admin mở hoặc đóng phiên từ màn Cấu hình. */
+  const handleSessionChanged = React.useCallback(
+    (isStarted: boolean): void => {
+      setStartOrderSuccessMessage('');
+      if (!isStarted) {
+        // Giữ admin ở lại app thay vì bị đưa ra màn chờ.
+        setIsAdminPreviewMode(true);
+      }
+      setIsStartOrderEnabled(isStarted);
+    },
+    []
+  );
+
   const isAdminPreSessionMode: boolean = !isStartOrderEnabled && hasAdminRole && isAdminPreviewMode;
 
   return {
@@ -606,6 +661,7 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
     bankInfoMap,
     hasAdminRole,
     maxOrder,
+    lowStockThreshold,
     isStopSellingEnabled,
     isUserBlacklisted,
     isSidebarCollapsed,
@@ -633,6 +689,9 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
     handleRequestOpenSession,
     handleCancelOpenSession,
     handleConfirmOpenSession,
+    handleSessionChanged,
+    reloadConfig,
+    reloadBankInfo,
     isAdminPreSessionMode,
     checkStartOrderStatus
   };

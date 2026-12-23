@@ -57,6 +57,7 @@ export interface IAdminAssetMonitorPageProps {
   siteUrl: string;
   assets: IAssetItem[];
   transactions: IUserTransactionRecord[];
+  lowStockThreshold: number;
   onOpenOrder: (order: IOrderDetail) => void;
   onAssetsRefresh?: () => Promise<unknown>;
 }
@@ -170,10 +171,17 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
   }, [props.assets, props.transactions, cartLines, transactionSignature]);
 
   const filteredRecords: IAssetMonitorRecord[] = React.useMemo(() => {
-    return sortAssetMonitorRecords(filterAssetMonitorRecords(records, filters), sortState);
-  }, [filters, records, sortState]);
+    return sortAssetMonitorRecords(
+      filterAssetMonitorRecords(records, filters, props.lowStockThreshold),
+      sortState,
+      props.lowStockThreshold
+    );
+  }, [filters, props.lowStockThreshold, records, sortState]);
 
-  const kpi = React.useMemo(() => computeAssetMonitorKpi(filteredRecords), [filteredRecords]);
+  const kpi = React.useMemo(
+    () => computeAssetMonitorKpi(filteredRecords, props.lowStockThreshold),
+    [filteredRecords, props.lowStockThreshold]
+  );
   const totalPages: number = Math.max(Math.ceil(filteredRecords.length / pageSize), 1);
   const paginatedRecords: IAssetMonitorRecord[] = React.useMemo(() => {
     const startIndex: number = (currentPage - 1) * pageSize;
@@ -260,8 +268,8 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
         sortable: true,
         render: (record: IAssetMonitorRecord) => (
           <StatusBadge
-            label={getAssetStockStatusLabel(record.asset.quantity)}
-            variant={getAssetStockStatusVariant(record.asset.quantity)}
+            label={getAssetStockStatusLabel(record.asset.quantity, props.lowStockThreshold)}
+            variant={getAssetStockStatusVariant(record.asset.quantity, props.lowStockThreshold)}
           />
         )
       },
@@ -326,7 +334,7 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
         render: (record: IAssetMonitorRecord) => record.asset.unitOfMeasure || '-'
       }
     ],
-    []
+    [props.lowStockThreshold]
   );
 
   function updateFilter<K extends keyof IAssetMonitorFilters>(key: K, value: IAssetMonitorFilters[K]): void {
@@ -603,8 +611,8 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
                   <div className={styles.mobileRow}>
                     <span>Trạng thái</span>
                     <StatusBadge
-                      label={getAssetStockStatusLabel(record.asset.quantity)}
-                      variant={getAssetStockStatusVariant(record.asset.quantity)}
+                      label={getAssetStockStatusLabel(record.asset.quantity, props.lowStockThreshold)}
+                      variant={getAssetStockStatusVariant(record.asset.quantity, props.lowStockThreshold)}
                     />
                   </div>
                   <div className={styles.mobileRow}>
@@ -654,6 +662,7 @@ export function AdminAssetMonitorPage(props: IAdminAssetMonitorPageProps): React
           <AdminAssetDetailPanel
             record={selectedRecord}
             relatedOrders={relatedOrders}
+            lowStockThreshold={props.lowStockThreshold}
             onClose={(): void => setSelectedProductCode(undefined)}
             onOpenOrder={props.onOpenOrder}
           />

@@ -5,9 +5,9 @@ import { AssetLiquidationPage } from './AssetLiquidationPage';
 import { WaitingLiquidationPage } from './WaitingLiquidationPage';
 import { LoadingOverlay } from './LoadingOverlay';
 import { AppButton, ConfirmDialog, DataGate, LoadingState, NoticeBanner } from './common';
-import type { IOrderDetail } from './orderDetail/types';
+import type { IOrderDetail, IOrderItem } from './orderDetail/types';
 import type { IOrderLineChange } from './services/orderEditService';
-import type { ICartItem } from './types';
+import type { IAssetItem, ICartItem } from './types';
 import styles from './OrderWorkspace.module.scss';
 import {
   handleConfirmBulkHandover as runConfirmBulkHandover,
@@ -52,6 +52,11 @@ const AdminPaymentReconciliationPage = React.lazy(async () => {
     /* webpackChunkName: 'admin-payment-reconciliation-page' */ './orderDetail/AdminPaymentReconciliationPage'
   );
   return { default: module.AdminPaymentReconciliationPage };
+});
+
+const AdminSettingsPage = React.lazy(async () => {
+  const module = await import(/* webpackChunkName: 'admin-settings-page' */ './orderDetail/AdminSettingsPage');
+  return { default: module.AdminSettingsPage };
 });
 
 const OrderDetailPage = React.lazy(async () => {
@@ -277,6 +282,18 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
     [orderActionsContext]
   );
 
+  const legalEntities: string[] = React.useMemo((): string[] => {
+    const entities: string[] = workspace.assets.map((asset: IAssetItem) => asset.legalEntity);
+    workspace.adminOrders.forEach((order: IOrderDetail): void => {
+      order.items.forEach((item: IOrderItem): void => {
+        entities.push(item.legalEntity);
+      });
+    });
+    return entities
+      .filter((entity: string, index: number) => !!entity && entities.indexOf(entity) === index)
+      .sort((left: string, right: string): number => left.localeCompare(right, 'vi'));
+  }, [workspace.adminOrders, workspace.assets]);
+
   const cartCount: number = workspace.cartItems.reduce((sum: number, item: ICartItem) => sum + item.quantity, 0);
 
   if (!workspace.canAccessWorkspace && !workspace.hasCheckedStartOrder) {
@@ -469,6 +486,7 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
                           spHttpClient={props.spHttpClient}
                           assets={workspace.assets}
                           transactions={workspace.adminTransactionRecords}
+                          lowStockThreshold={workspace.lowStockThreshold}
                           onOpenOrder={openAdminOrder}
                           onAssetsRefresh={workspace.refreshAssets}
                         />
@@ -545,6 +563,22 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
                 element={
                   <RequireAdmin hasAdminRole={workspace.hasAdminRole} isChecked={workspace.isAdminRoleChecked}>
                     <AdminAuditLogPage siteUrl={props.siteUrl} spHttpClient={props.spHttpClient} />
+                  </RequireAdmin>
+                }
+              />
+              <Route
+                path={ROUTE_PATHS.adminSettings}
+                element={
+                  <RequireAdmin hasAdminRole={workspace.hasAdminRole} isChecked={workspace.isAdminRoleChecked}>
+                    <AdminSettingsPage
+                      siteUrl={props.siteUrl}
+                      spHttpClient={props.spHttpClient}
+                      assets={workspace.assets}
+                      legalEntities={legalEntities}
+                      onConfigChanged={workspace.reloadConfig}
+                      onSessionChanged={workspace.handleSessionChanged}
+                      onBankAccountsChanged={workspace.reloadBankInfo}
+                    />
                   </RequireAdmin>
                 }
               />

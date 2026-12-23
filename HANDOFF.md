@@ -1,8 +1,20 @@
 # HANDOFF
 
-Cập nhật: 14/12/2026
+Cập nhật: 23/12/2026
 
 Làm việc ở thư mục gốc, nhánh `main`. Người dùng yêu cầu **không tạo worktree**. Đọc `CLAUDE.md` để biết kiến trúc, lệnh, quy ước.
+
+## Mới nhất (23/12/2026): màn Cấu hình
+
+- Phần Đối soát thanh toán bên dưới **đã commit** (`2ab3c20`, chưa push). Các chỗ ghi "chưa commit" và version 1.0.0.13 bên dưới là cũ; version hiện là 1.0.0.15.
+- **Màn Cấu hình (`#/cau-hinh`) đã xong code, CHƯA commit, chưa chạy trên SharePoint thật.** Mới thử bằng dữ liệu giả.
+  - `StartOrder`, `StopSelling`, `MaxOrder`, `BlackListUser`, `LowStockThreshold` (key mới, tự tạo dòng khi lưu lần đầu) trong `lstConfig`.
+  - Tài khoản nhận tiền trong `lstThongTinNganHang`: chỉ Pháp nhân và Số tài khoản. Người dùng đã quyết định **không thêm `BankCode`**, ngân hàng QR cố định Techcombank.
+  - Ghi kèm ETag, có nhật ký. Không cho xóa hay đổi pháp nhân còn đơn chưa thanh toán (đơn không lưu số tài khoản).
+- **Checkout kiểm tra lại** phiên, dừng bán, danh sách chặn, hạn mức bằng dữ liệu mới nhất; không đọc được thì không cho đặt.
+- File chính: `orderDetail/AdminSettingsPage.tsx`, `orderDetail/BankAccountSettings.tsx`, `services/configService.ts`, `services/bankAccountService.ts`, `services/purchaseRuleService.ts`.
+- **Bước tiếp theo:** commit → kiểm tra quyền `lstConfig` và `lstThongTinNganHang` (nhân viên chỉ đọc, admin sửa) → kiểm tra cột `Value` có đủ dài cho danh sách chặn (nên là nhiều dòng) → đóng gói, thử lưu một mục trên PROD. `lstLog` chưa có trên PROD thì chưa có nhật ký.
+- Người dùng yêu cầu không dùng advisor.
 
 ## Mục tiêu
 

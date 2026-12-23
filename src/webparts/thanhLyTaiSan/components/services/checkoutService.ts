@@ -3,6 +3,7 @@ import type { IOrderDetail, IOrderItem } from '../orderDetail/types';
 import type { ICartItem } from '../types';
 import { createOperationId, writeAuditLog, type IAuditLogEntry, type TAuditResult } from './auditLogService';
 import { clearCartItems } from './cartService';
+import { assertCanPurchase } from './purchaseRuleService';
 import {
   createTransactionItem,
   generateUniqueOrderId,
@@ -74,9 +75,11 @@ function logOrder(
 
 /**
  * Luồng tạo đơn dùng chung cho giỏ hàng và "Mua ngay".
- * Thứ tự: giữ tồn kho → sinh mã đơn → tạo đơn và chi tiết → xóa giỏ. Tạo đơn lỗi thì hoàn tồn kho.
+ * Thứ tự: kiểm tra lại điều kiện mua → giữ tồn kho → sinh mã đơn → tạo đơn và chi tiết → xóa giỏ. Tạo đơn lỗi thì hoàn tồn kho.
  */
 export async function checkoutItems(options: ICheckoutOptions): Promise<IOrderDetail> {
+  await assertCanPurchase(options);
+
   const operationId: string = createOperationId();
   const reservation: IReserveStockForOrderResult = await reserveStockForOrder({
     siteUrl: options.siteUrl,

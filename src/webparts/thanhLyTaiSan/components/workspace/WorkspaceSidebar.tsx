@@ -9,6 +9,7 @@ import {
   FiFileText,
   FiList,
   FiPackage,
+  FiSettings,
   FiShield,
   FiShoppingCart
 } from 'react-icons/fi';
@@ -220,6 +221,22 @@ export function WorkspaceSidebar(props: IWorkspaceSidebarProps): React.ReactElem
               {!props.isSidebarCollapsed && (
                 <span className={styles.menuText}>
                   <span className={styles.menuLabel}>Nhật ký</span>
+                </span>
+              )}
+            </NavLink>
+
+            <NavLink
+              to={ROUTE_PATHS.adminSettings}
+              className={({ isActive }): string => menuButtonClassName(isActive)}
+              aria-label="Cấu hình"
+              title="Cấu hình"
+            >
+              <span className={styles.menuIcon} aria-hidden="true">
+                <FiSettings className={styles.menuIconSvg} size={18} />
+              </span>
+              {!props.isSidebarCollapsed && (
+                <span className={styles.menuText}>
+                  <span className={styles.menuLabel}>Cấu hình</span>
                 </span>
               )}
             </NavLink>

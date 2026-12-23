@@ -3,7 +3,7 @@ import { LST_SAN_PHAM } from '../constants/sharePointLists';
 import type { IAssetImportOperation } from './assetImportUtils';
 import { writeAuditLog, type IAuditLogEntry } from './auditLogService';
 import { executeSharePointBatch, sleep, type ISharePointBatchResult } from './sharePointBatchUtils';
-import { buildOrFilter, getNumberValue, getStringValue, type TSharePointItem } from './sharePointListUtils';
+import { buildOrFilter, getNumberValue, getODataEtag, getStringValue, type TSharePointItem } from './sharePointListUtils';
 
 const MAX_ATTEMPTS: number = 12;
 const MAX_READ_FAILURES: number = 3;
@@ -46,16 +46,6 @@ export interface IStockChangeResult {
   /** Không biết đã ghi hay chưa (mất kết nối giữa chừng): không thử lại để tránh ghi hai lần. */
   unresolved: IStockChange[];
   lastError?: Error;
-}
-
-function getODataEtag(item: TSharePointItem): string | undefined {
-  const etagValue: unknown = item['@odata.etag'];
-
-  if (typeof etagValue === 'string' && etagValue.trim() !== '') {
-    return etagValue;
-  }
-
-  return undefined;
 }
 
 function getUniqueTrimmedCodes(productCodes: string[]): string[] {

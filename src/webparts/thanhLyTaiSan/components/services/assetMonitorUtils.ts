@@ -1,3 +1,4 @@
+import { DEFAULT_LOW_STOCK_THRESHOLD } from '../constants/configDefaults';
 import type { IDropdownOption } from '@fluentui/react';
 import type { IAssetItem } from '../types';
 import type { TStatusBadgeVariant } from '../common/StatusBadge';
@@ -90,8 +91,6 @@ export const DEFAULT_ASSET_MONITOR_FILTERS: IAssetMonitorFilters = {
   activityFilters: []
 };
 
-const LOW_STOCK_THRESHOLD: number = 3;
-
 export function toDropdownOptions(
   items: Array<{ value: string; label: string }>,
   includeAll?: boolean
@@ -120,20 +119,26 @@ export function toggleDropdownMultiSelectValue<T extends string>(
   return currentValues.filter((value: T) => value !== optionKey);
 }
 
-export function getAssetStockStatus(stock: number): TAssetStockStatus {
+export function getAssetStockStatus(
+  stock: number,
+  lowStockThreshold: number = DEFAULT_LOW_STOCK_THRESHOLD
+): TAssetStockStatus {
   if (stock <= 0) {
     return 'soldOut';
   }
 
-  if (stock <= LOW_STOCK_THRESHOLD) {
+  if (stock <= lowStockThreshold) {
     return 'lowStock';
   }
 
   return 'available';
 }
 
-export function getAssetStockStatusLabel(stock: number): string {
-  const status: TAssetStockStatus = getAssetStockStatus(stock);
+export function getAssetStockStatusLabel(
+  stock: number,
+  lowStockThreshold: number = DEFAULT_LOW_STOCK_THRESHOLD
+): string {
+  const status: TAssetStockStatus = getAssetStockStatus(stock, lowStockThreshold);
 
   if (status === 'soldOut') {
     return 'Hết hàng';
@@ -146,8 +151,11 @@ export function getAssetStockStatusLabel(stock: number): string {
   return 'Còn hàng';
 }
 
-export function getAssetStockStatusVariant(stock: number): TStatusBadgeVariant {
-  const status: TAssetStockStatus = getAssetStockStatus(stock);
+export function getAssetStockStatusVariant(
+  stock: number,
+  lowStockThreshold: number = DEFAULT_LOW_STOCK_THRESHOLD
+): TStatusBadgeVariant {
+  const status: TAssetStockStatus = getAssetStockStatus(stock, lowStockThreshold);
 
   if (status === 'soldOut') {
     return 'neutral';
@@ -196,7 +204,8 @@ function normalizeSearchValue(value: string): string {
 
 export function filterAssetMonitorRecords(
   records: IAssetMonitorRecord[],
-  filters: IAssetMonitorFilters
+  filters: IAssetMonitorFilters,
+  lowStockThreshold: number = DEFAULT_LOW_STOCK_THRESHOLD
 ): IAssetMonitorRecord[] {
   const normalizedSearch: string = normalizeSearchValue(filters.search);
 
@@ -215,7 +224,7 @@ export function filterAssetMonitorRecords(
     }
 
     if (filters.stockStatusFilters.length) {
-      const stockStatus: TAssetStockStatus = getAssetStockStatus(asset.quantity);
+      const stockStatus: TAssetStockStatus = getAssetStockStatus(asset.quantity, lowStockThreshold);
 
       if (filters.stockStatusFilters.indexOf(stockStatus) < 0) {
         return false;
@@ -301,7 +310,8 @@ function getStockStatusSortOrder(status: TAssetStockStatus): number {
 
 export function sortAssetMonitorRecords(
   records: IAssetMonitorRecord[],
-  sortState: IAssetMonitorSortState
+  sortState: IAssetMonitorSortState,
+  lowStockThreshold: number = DEFAULT_LOW_STOCK_THRESHOLD
 ): IAssetMonitorRecord[] {
   const nextRecords: IAssetMonitorRecord[] = records.slice();
 
@@ -313,8 +323,8 @@ export function sortAssetMonitorRecords(
         return compareStringValues(left.asset.assetName, right.asset.assetName, sortState.direction);
       case 'stockStatus':
         return compareNumberValues(
-          getStockStatusSortOrder(getAssetStockStatus(left.asset.quantity)),
-          getStockStatusSortOrder(getAssetStockStatus(right.asset.quantity)),
+          getStockStatusSortOrder(getAssetStockStatus(left.asset.quantity, lowStockThreshold)),
+          getStockStatusSortOrder(getAssetStockStatus(right.asset.quantity, lowStockThreshold)),
           sortState.direction
         );
       case 'visible':
@@ -346,14 +356,17 @@ export function sortAssetMonitorRecords(
   return nextRecords;
 }
 
-export function computeAssetMonitorKpi(records: IAssetMonitorRecord[]): IAssetMonitorKpi {
+export function computeAssetMonitorKpi(
+  records: IAssetMonitorRecord[],
+  lowStockThreshold: number = DEFAULT_LOW_STOCK_THRESHOLD
+): IAssetMonitorKpi {
   let availableCount: number = 0;
   let lowStockCount: number = 0;
   let soldOutCount: number = 0;
   let remainingInventoryValue: number = 0;
 
   records.forEach((record: IAssetMonitorRecord): void => {
-    const stockStatus: TAssetStockStatus = getAssetStockStatus(record.asset.quantity);
+    const stockStatus: TAssetStockStatus = getAssetStockStatus(record.asset.quantity, lowStockThreshold);
 
     if (stockStatus === 'available') {
       availableCount += 1;

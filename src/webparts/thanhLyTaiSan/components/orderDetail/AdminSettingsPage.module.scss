@@ -1,0 +1,183 @@
+@import '../../styles/liquidation-theme';
+
+.card {
+  margin: 24px;
+  padding: 24px;
+  background: $mag-surface-card;
+  border: 1px solid $mag-border-default;
+  border-radius: $mag-radius-dialog;
+  box-shadow: $mag-shadow-card;
+}
+
+.section {
+  margin-top: 20px;
+  padding: 20px;
+  border: 1px solid $mag-border-default;
+  border-radius: $mag-radius-md;
+  background: $mag-surface-muted;
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.sectionTitle {
+  margin: 0;
+  font-size: $mag-font-title-md;
+  color: $mag-text-title;
+}
+
+.hint {
+  margin: 4px 0 0;
+  font-size: $mag-font-meta;
+  color: $mag-text-muted;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 0;
+  border-top: 1px solid $mag-border-table;
+}
+
+.rowTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: $mag-weight-bold;
+  color: $mag-text-body;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.label {
+  font-size: $mag-font-label;
+  font-weight: $mag-weight-bold;
+  color: $mag-text-label;
+}
+
+.input {
+  width: 100%;
+  height: 42px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid $mag-border-input;
+  border-radius: $mag-radius-md;
+  background: $mag-surface-card;
+  color: $mag-text-body;
+  font: inherit;
+  outline: none;
+
+  &:focus {
+    border-color: $mag-accent-gold;
+    box-shadow: $mag-focus-ring;
+  }
+}
+
+.error {
+  font-size: $mag-font-meta;
+  color: $mag-status-error-text;
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.addRow {
+  display: flex;
+  gap: 10px;
+}
+
+.emailList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 240px;
+  margin: 14px 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.emailItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 12px;
+  border: 1px solid $mag-border-default;
+  border-radius: $mag-radius-pill;
+  background: $mag-surface-card;
+  font-size: $mag-font-meta;
+}
+
+.removeButton {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: $mag-status-error-text;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid $mag-accent-gold;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+  }
+}
+
+.notice {
+  margin-bottom: 14px;
+}
+
+.change {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+.qr {
+  display: block;
+  width: 200px;
+  margin: 12px auto;
+}
+
+@media (max-width: 900px) {
+  .card {
+    margin: 16px;
+    padding: 18px;
+  }
+
+  .fields {
+    grid-template-columns: 1fr;
+  }
+
+  .row,
+  .sectionHeader {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

@@ -1,85 +1,55 @@
-import { SPHttpClient } from '@microsoft/sp-http';
+import type { SPHttpClient } from '@microsoft/sp-http';
+import { DEFAULT_LOW_STOCK_THRESHOLD, DEFAULT_MAX_ORDER } from '../constants/configDefaults';
+import { LST_CONFIG } from '../constants/sharePointLists';
+import { createOperationId, writeAuditLog } from './auditLogService';
 import {
-  escapeODataValue,
-  getListItemByFilter,
+  createConflictError,
   getListItems,
   getNumberValue,
+  getODataEtag,
   getStringValue,
+  postListItem,
   updateListItemById,
   type TSharePointItem
 } from './sharePointListUtils';
 
-import { LST_CONFIG } from '../constants/sharePointLists';
+export const CONFIG_KEYS = {
+  startOrder: 'StartOrder',
+  stopSelling: 'StopSelling',
+  maxOrder: 'MaxOrder',
+  blacklist: 'BlackListUser',
+  lowStockThreshold: 'LowStockThreshold'
+} as const;
 
-const DEFAULT_MAX_ORDER: number = 10;
-const START_ORDER_CONFIG_KEY: string = 'StartOrder';
-const STOP_SELLING_CONFIG_KEY: string = 'StopSelling';
-const BLACKLIST_USER_CONFIG_KEY: string = 'BlackListUser';
+export type TConfigKey = typeof CONFIG_KEYS[keyof typeof CONFIG_KEYS];
+
 const CONFIG_CACHE_TTL_MS: number = 60000;
 
-type TConfigFieldName = 'Title' | 'Label';
-
-interface IConfigItem {
+export interface IConfigRecord {
   id: number;
+  etag: string;
+  title: string;
+  label: string;
   value?: string;
+}
+
+/** Các điều kiện cần biết để cho phép đặt hàng. */
+export interface IPurchaseConfig {
+  isStarted: boolean;
+  isStopSelling: boolean;
+  maxOrder: number;
+  blacklistValue?: string;
 }
 
 interface IConfigCacheEntry {
   expiresAt: number;
-  values: Record<string, string | undefined>;
+  records: IConfigRecord[];
 }
 
 const configCacheBySite: Record<string, IConfigCacheEntry> = {};
 
 function getConfigCacheKey(siteUrl: string): string {
   return siteUrl.replace(/\/$/, '').toLowerCase();
-}
-
-async function loadAllConfigValues(
-  siteUrl: string,
-  spHttpClient: SPHttpClient
-): Promise<Record<string, string | undefined>> {
-  const cacheKey: string = getConfigCacheKey(siteUrl);
-  const cachedEntry: IConfigCacheEntry | undefined = configCacheBySite[cacheKey];
-  const now: number = Date.now();
-
-  if (cachedEntry && cachedEntry.expiresAt > now) {
-    return cachedEntry.values;
-  }
-
-  const items: TSharePointItem[] = await getListItems(siteUrl, spHttpClient, LST_CONFIG, ['Title', 'Label', 'Value']);
-  const refreshedEntry: IConfigCacheEntry | undefined = configCacheBySite[cacheKey];
-
-  if (refreshedEntry && refreshedEntry.expiresAt > Date.now()) {
-    return refreshedEntry.values;
-  }
-
-  const values: Record<string, string | undefined> = {};
-
-  items.forEach((item: TSharePointItem): void => {
-    const configValue: string | undefined = getConfigValueFromRaw(item.Value);
-    const titleValue: string = getStringValue(item, ['Title']);
-    const labelValue: string = getStringValue(item, ['Label']);
-
-    if (titleValue) {
-      values[titleValue] = configValue;
-    }
-
-    if (labelValue) {
-      values[labelValue] = configValue;
-    }
-  });
-
-  configCacheBySite[cacheKey] = {
-    expiresAt: now + CONFIG_CACHE_TTL_MS,
-    values
-  };
-
-  return values;
-}
-
-export function invalidateConfigCache(siteUrl: string): void {
-  delete configCacheBySite[getConfigCacheKey(siteUrl)];
 }
 
 function getConfigValueFromRaw(raw: unknown): string | undefined {
@@ -98,61 +68,76 @@ function getConfigValueFromRaw(raw: unknown): string | undefined {
   return undefined;
 }
 
-async function getConfigItemByField(
-  siteUrl: string,
-  spHttpClient: SPHttpClient,
-  fieldName: TConfigFieldName,
-  label: string
-): Promise<IConfigItem | undefined> {
-  const firstItem: TSharePointItem | undefined = await getListItemByFilter(
+/** Đọc thẳng từ SharePoint, bỏ qua cache. */
+export async function loadConfigRecords(siteUrl: string, spHttpClient: SPHttpClient): Promise<IConfigRecord[]> {
+  const items: TSharePointItem[] = await getListItems(
     siteUrl,
     spHttpClient,
     LST_CONFIG,
-    fieldName + " eq '" + escapeODataValue(label) + "'",
-    ['Id', 'Value']
+    ['Id', 'Title', 'Label', 'Value'],
+    undefined,
+    true
   );
 
-  if (!firstItem) {
-    return undefined;
-  }
-
-  const itemId: number = getNumberValue(firstItem, ['Id']);
-
-  if (!itemId) {
-    return undefined;
-  }
-
-  return {
-    id: itemId,
-    value: getConfigValueFromRaw(firstItem.Value)
-  };
+  return items.map((item: TSharePointItem): IConfigRecord => ({
+    id: getNumberValue(item, ['Id', 'ID']),
+    etag: getODataEtag(item) || '',
+    title: getStringValue(item, ['Title']),
+    label: getStringValue(item, ['Label']),
+    value: getConfigValueFromRaw(item.Value)
+  }));
 }
 
-async function getConfigItem(
-  siteUrl: string,
-  spHttpClient: SPHttpClient,
-  label: string
-): Promise<IConfigItem | undefined> {
-  // Ưu tiên đọc theo Title và fallback về Label để tương thích dữ liệu cấu hình hiện có.
-  const byTitle: IConfigItem | undefined = await getConfigItemByField(siteUrl, spHttpClient, 'Title', label);
+/** Ưu tiên khớp Title, không có mới dùng Label. Trùng key thì lấy dòng cuối, để đọc và ghi luôn cùng một dòng. */
+export function findConfigRecord(records: IConfigRecord[], key: string): IConfigRecord | undefined {
+  const byTitle: IConfigRecord[] = records.filter((record: IConfigRecord) => record.title === key);
 
-  if (byTitle) {
-    return byTitle;
+  if (byTitle.length) {
+    return byTitle[byTitle.length - 1];
   }
 
-  return getConfigItemByField(siteUrl, spHttpClient, 'Label', label);
+  const byLabel: IConfigRecord[] = records.filter((record: IConfigRecord) => record.label === key);
+  return byLabel[byLabel.length - 1];
+}
+
+function findConfigValue(records: IConfigRecord[], key: string): string | undefined {
+  const record: IConfigRecord | undefined = findConfigRecord(records, key);
+  return record ? record.value : undefined;
+}
+
+async function loadCachedConfigRecords(siteUrl: string, spHttpClient: SPHttpClient): Promise<IConfigRecord[]> {
+  const cacheKey: string = getConfigCacheKey(siteUrl);
+  const cachedEntry: IConfigCacheEntry | undefined = configCacheBySite[cacheKey];
+  const now: number = Date.now();
+
+  if (cachedEntry && cachedEntry.expiresAt > now) {
+    return cachedEntry.records;
+  }
+
+  const records: IConfigRecord[] = await loadConfigRecords(siteUrl, spHttpClient);
+  const refreshedEntry: IConfigCacheEntry | undefined = configCacheBySite[cacheKey];
+
+  if (refreshedEntry && refreshedEntry.expiresAt > Date.now()) {
+    return refreshedEntry.records;
+  }
+
+  configCacheBySite[cacheKey] = { expiresAt: now + CONFIG_CACHE_TTL_MS, records };
+  return records;
+}
+
+export function invalidateConfigCache(siteUrl: string): void {
+  delete configCacheBySite[getConfigCacheKey(siteUrl)];
 }
 
 export async function getConfigValue(
   siteUrl: string,
   spHttpClient: SPHttpClient,
-  label: string
+  key: string
 ): Promise<string | undefined> {
-  const values: Record<string, string | undefined> = await loadAllConfigValues(siteUrl, spHttpClient);
-  return values[label];
+  return findConfigValue(await loadCachedConfigRecords(siteUrl, spHttpClient), key);
 }
 
-function parseBooleanConfigValue(raw: string | undefined, defaultValue: boolean): boolean {
+export function parseBooleanConfigValue(raw: string | undefined, defaultValue: boolean): boolean {
   if (raw === undefined) {
     return defaultValue;
   }
@@ -170,54 +155,57 @@ function parseBooleanConfigValue(raw: string | undefined, defaultValue: boolean)
   return defaultValue;
 }
 
-async function updateConfigItemValue(
-  siteUrl: string,
-  spHttpClient: SPHttpClient,
-  itemId: number,
-  value: string
-): Promise<void> {
-  await updateListItemById(siteUrl, spHttpClient, LST_CONFIG, itemId, {
-    Value: value
-  });
+export function parseIntegerConfigValue(raw: string | undefined, minValue: number, defaultValue: number): number {
+  const parsed: number = raw === undefined ? NaN : parseInt(raw, 10);
+  return isNaN(parsed) || parsed < minValue ? defaultValue : parsed;
 }
 
-export async function getMaxOrderConfig(
-  siteUrl: string,
-  spHttpClient: SPHttpClient
-): Promise<number> {
-  const raw: string | undefined = await getConfigValue(siteUrl, spHttpClient, 'MaxOrder');
+/** Tách danh sách chặn thành từng email viết thường, không trùng. Chấp nhận dấu ; , | xuống dòng và ô rich text. */
+export function parseBlacklistEmails(raw: string | undefined): string[] {
+  const emails: string[] = [];
 
-  if (raw === undefined) {
-    return DEFAULT_MAX_ORDER;
-  }
+  (raw || '')
+    .replace(/<\/?[a-z][^<>@]*>/gi, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .split(/[\s;,|<>"']+/)
+    .forEach((part: string): void => {
+      const email: string = part.trim().toLowerCase();
 
-  const parsed: number = parseInt(raw, 10);
+      if (email && emails.indexOf(email) < 0) {
+        emails.push(email);
+      }
+    });
 
-  return isNaN(parsed) || parsed <= 0 ? DEFAULT_MAX_ORDER : parsed;
-}
-
-export async function getStartOrderConfig(
-  siteUrl: string,
-  spHttpClient: SPHttpClient
-): Promise<boolean> {
-  const raw: string | undefined = await getConfigValue(siteUrl, spHttpClient, START_ORDER_CONFIG_KEY);
-  return parseBooleanConfigValue(raw, false);
-}
-
-export async function getStopSellingConfig(
-  siteUrl: string,
-  spHttpClient: SPHttpClient
-): Promise<boolean> {
-  const raw: string | undefined = await getConfigValue(siteUrl, spHttpClient, STOP_SELLING_CONFIG_KEY);
-  return parseBooleanConfigValue(raw, false);
+  return emails;
 }
 
 export function isUserInBlacklistValue(blacklistValue: string | undefined, userEmail: string): boolean {
-  if (!blacklistValue || !userEmail.trim()) {
-    return false;
-  }
+  const normalizedEmail: string = userEmail.trim().toLowerCase();
+  return !!normalizedEmail && parseBlacklistEmails(blacklistValue).indexOf(normalizedEmail) >= 0;
+}
 
-  return blacklistValue.indexOf(userEmail.trim()) >= 0;
+export async function getMaxOrderConfig(siteUrl: string, spHttpClient: SPHttpClient): Promise<number> {
+  return parseIntegerConfigValue(
+    await getConfigValue(siteUrl, spHttpClient, CONFIG_KEYS.maxOrder),
+    1,
+    DEFAULT_MAX_ORDER
+  );
+}
+
+export async function getLowStockThresholdConfig(siteUrl: string, spHttpClient: SPHttpClient): Promise<number> {
+  return parseIntegerConfigValue(
+    await getConfigValue(siteUrl, spHttpClient, CONFIG_KEYS.lowStockThreshold),
+    0,
+    DEFAULT_LOW_STOCK_THRESHOLD
+  );
+}
+
+export async function getStartOrderConfig(siteUrl: string, spHttpClient: SPHttpClient): Promise<boolean> {
+  return parseBooleanConfigValue(await getConfigValue(siteUrl, spHttpClient, CONFIG_KEYS.startOrder), false);
+}
+
+export async function getStopSellingConfig(siteUrl: string, spHttpClient: SPHttpClient): Promise<boolean> {
+  return parseBooleanConfigValue(await getConfigValue(siteUrl, spHttpClient, CONFIG_KEYS.stopSelling), false);
 }
 
 export async function isUserBlacklisted(
@@ -225,8 +213,63 @@ export async function isUserBlacklisted(
   spHttpClient: SPHttpClient,
   userEmail: string
 ): Promise<boolean> {
-  const raw: string | undefined = await getConfigValue(siteUrl, spHttpClient, BLACKLIST_USER_CONFIG_KEY);
-  return isUserInBlacklistValue(raw, userEmail);
+  return isUserInBlacklistValue(await getConfigValue(siteUrl, spHttpClient, CONFIG_KEYS.blacklist), userEmail);
+}
+
+/** Không dùng cache: người mua có thể mở trang từ trước khi admin đổi cấu hình. */
+export async function getLatestPurchaseConfig(siteUrl: string, spHttpClient: SPHttpClient): Promise<IPurchaseConfig> {
+  const records: IConfigRecord[] = await loadConfigRecords(siteUrl, spHttpClient);
+
+  return {
+    isStarted: parseBooleanConfigValue(findConfigValue(records, CONFIG_KEYS.startOrder), false),
+    isStopSelling: parseBooleanConfigValue(findConfigValue(records, CONFIG_KEYS.stopSelling), false),
+    maxOrder: parseIntegerConfigValue(findConfigValue(records, CONFIG_KEYS.maxOrder), 1, DEFAULT_MAX_ORDER),
+    blacklistValue: findConfigValue(records, CONFIG_KEYS.blacklist)
+  };
+}
+
+function describeConfigChange(key: TConfigKey, previousValue: string | undefined, nextValue: string): string {
+  if (key !== CONFIG_KEYS.blacklist) {
+    return key + ': ' + (previousValue === undefined ? '(chưa có)' : previousValue) + ' → ' + nextValue;
+  }
+
+  const previousEmails: string[] = parseBlacklistEmails(previousValue);
+  const nextEmails: string[] = parseBlacklistEmails(nextValue);
+  const added: string[] = nextEmails.filter((email: string) => previousEmails.indexOf(email) < 0);
+  const removed: string[] = previousEmails.filter((email: string) => nextEmails.indexOf(email) < 0);
+
+  return key + '. Thêm: ' + (added.join(', ') || 'không') + '. Bỏ: ' + (removed.join(', ') || 'không');
+}
+
+/**
+ * Lưu một cấu hình. `record` là dòng admin đang nhìn thấy (undefined nếu list chưa có key này):
+ * người khác đã sửa từ lúc đó thì báo xung đột, không ghi đè.
+ */
+export async function saveConfigValue(
+  siteUrl: string,
+  spHttpClient: SPHttpClient,
+  key: TConfigKey,
+  value: string,
+  record: IConfigRecord | undefined
+): Promise<void> {
+  if (record) {
+    await updateListItemById(siteUrl, spHttpClient, LST_CONFIG, record.id, { Value: value }, record.etag);
+  } else {
+    if (findConfigRecord(await loadConfigRecords(siteUrl, spHttpClient), key)) {
+      throw createConflictError();
+    }
+    await postListItem(siteUrl, spHttpClient, LST_CONFIG, { Title: key, Value: value });
+  }
+
+  invalidateConfigCache(siteUrl);
+  writeAuditLog(siteUrl, spHttpClient, [
+    {
+      operationId: createOperationId(),
+      action: 'Đổi cấu hình',
+      result: 'Thành công',
+      detail: describeConfigChange(key, record ? record.value : undefined, value)
+    }
+  ]);
 }
 
 export async function updateStartOrderConfig(
@@ -234,12 +277,13 @@ export async function updateStartOrderConfig(
   spHttpClient: SPHttpClient,
   isStarted: boolean
 ): Promise<void> {
-  const configItem: IConfigItem | undefined = await getConfigItem(siteUrl, spHttpClient, START_ORDER_CONFIG_KEY);
+  const records: IConfigRecord[] = await loadConfigRecords(siteUrl, spHttpClient);
 
-  if (!configItem) {
-    throw new Error('Không tìm thấy cấu hình StartOrder trong SharePoint list ' + LST_CONFIG + '.');
-  }
-
-  await updateConfigItemValue(siteUrl, spHttpClient, configItem.id, isStarted ? 'true' : 'false');
-  invalidateConfigCache(siteUrl);
+  await saveConfigValue(
+    siteUrl,
+    spHttpClient,
+    CONFIG_KEYS.startOrder,
+    isStarted ? 'true' : 'false',
+    findConfigRecord(records, CONFIG_KEYS.startOrder)
+  );
 }
