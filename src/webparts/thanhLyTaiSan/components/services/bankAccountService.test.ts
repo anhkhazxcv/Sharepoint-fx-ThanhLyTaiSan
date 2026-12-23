@@ -1,16 +1,9 @@
 jest.mock('@microsoft/sp-http', () => ({ SPHttpClient: { configurations: { v1: {} } } }));
 
 import type { SPHttpClient } from '@microsoft/sp-http';
-import type { IAssetItem } from '../types';
+import type { IAssetItem, IBankAccount, IUserTransactionRecord } from '../types';
 import * as auditLogService from './auditLogService';
-import {
-  countUnpaidOrders,
-  deleteBankAccount,
-  isValidAccountNumber,
-  saveBankAccount,
-  type IBankAccount
-} from './bankAccountService';
-import type { IUserTransactionRecord } from './orderTransactionService';
+import { countUnpaidOrders, deleteBankAccount, isValidAccountNumber, saveBankAccount } from './bankAccountService';
 import * as sharePointListUtils from './sharePointListUtils';
 
 const options = { siteUrl: 'https://contoso.sharepoint.com', spHttpClient: ({} as unknown) as SPHttpClient };

@@ -5,22 +5,23 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
-  padding: 40px 24px;
+  gap: $space-3;
+  padding: $space-6 $space-5;
   border: 1px dashed $mag-border-input;
-  border-radius: $mag-radius-xl;
-  background: $mag-surface-card;
+  border-radius: $radius-card;
+  background: $surface-muted;
   text-align: center;
 }
 
 .title {
-  font-size: $mag-font-body;
-  color: $mag-text-title;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-semibold;
+  color: $text-main;
 }
 
 .description {
-  max-width: 420px;
-  font-size: $mag-font-meta;
-  line-height: 1.6;
-  color: $mag-text-muted;
+  max-width: 36ch;
+  font-size: $font-size-body;
+  line-height: $line-height-body;
+  color: $text-ink2;
 }

@@ -10,7 +10,7 @@ import { act } from 'react-dom/test-utils';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { AssetLiquidationPage, type IAssetLiquidationPageProps } from './AssetLiquidationPage';
 import { checkoutItems } from './services/checkoutService';
-import { StockReservationError } from './services/orderTransactionService';
+import { StockReservationError } from './services/stockReservationService';
 import type { IAssetItem, ICartItem } from './types';
 
 /* eslint-disable @microsoft/spfx/pair-react-dom-render-unmount */

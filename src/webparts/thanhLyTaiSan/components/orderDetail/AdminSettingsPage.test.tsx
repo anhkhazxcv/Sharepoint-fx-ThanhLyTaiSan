@@ -13,6 +13,8 @@ import { createConflictError } from '../services/sharePointListUtils';
 import type { IAssetItem } from '../types';
 import { AdminSettingsPage } from './AdminSettingsPage';
 
+import type { IBankAccount } from '../types';
+
 /* eslint-disable @microsoft/spfx/pair-react-dom-render-unmount */
 
 const configRecords: configService.IConfigRecord[] = [
@@ -20,7 +22,7 @@ const configRecords: configService.IConfigRecord[] = [
   { id: 2, etag: '"2"', title: 'MaxOrder', label: '', value: '10' },
   { id: 3, etag: '"3"', title: 'BlackListUser', label: '', value: 'a@x.com' }
 ];
-const account: bankAccountService.IBankAccount = { id: 5, etag: '"5"', legalEntity: 'MAG', accountNumber: '0111222333' };
+const account: IBankAccount = { id: 5, etag: '"5"', legalEntity: 'MAG', accountNumber: '0111222333' };
 
 describe('AdminSettingsPage', () => {
   let container: HTMLDivElement;

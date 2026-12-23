@@ -6,7 +6,7 @@ import * as React from 'react';
 import * as ReactDOM from 'react-dom';
 import { act, Simulate } from 'react-dom/test-utils';
 import { OrderDetailPage } from './OrderDetailPage';
-import type { IOrderDetail } from './types';
+import type { IOrderDetail } from '../types';
 
 /* eslint-disable @microsoft/spfx/pair-react-dom-render-unmount */
 

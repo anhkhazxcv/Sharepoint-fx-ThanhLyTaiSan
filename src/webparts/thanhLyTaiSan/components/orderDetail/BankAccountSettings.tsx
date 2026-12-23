@@ -1,19 +1,9 @@
 import * as React from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { AppButton, ConfirmDialog, DataGate, DataTable, EmptyState, NoticeBanner, type IDataTableColumn } from '../common';
-import {
-  deleteBankAccount,
-  getUnpaidOrderCount,
-  isValidAccountNumber,
-  loadBankAccounts,
-  normalizeAccountInput,
-  saveBankAccount,
-  type IBankAccount
-} from '../services/bankAccountService';
-import { buildVietQrImageUrl, DEFAULT_QR_BANK_SLUG } from '../services/bankInfoService';
-import { isConflictError } from '../services/sharePointListUtils';
-import { useToast } from '../ToastProvider';
-import type { IAssetItem } from '../types';
+import { useBankAccounts } from '../hooks/useBankAccounts';
+import type { IAssetItem, IBankAccount } from '../types';
+import { buildVietQrImageUrl, DEFAULT_QR_BANK_SLUG } from '../domain/vietQr';
 import styles from './AdminSettingsPage.module.scss';
 
 export interface IBankAccountSettingsProps {
@@ -25,170 +15,30 @@ export interface IBankAccountSettingsProps {
   onChanged: () => void;
 }
 
-interface IAccountForm {
-  current?: IBankAccount;
-  legalEntity: string;
-  accountNumber: string;
-  isDelete: boolean;
-  /** Có giá trị khi đã kiểm tra đơn xong và đang chờ admin xác nhận. */
-  unpaidCount?: number;
-}
-
 export function BankAccountSettings(props: IBankAccountSettingsProps): React.ReactElement {
-  const { siteUrl, spHttpClient } = props;
-  const { showToast } = useToast();
-  const [accounts, setAccounts] = React.useState<IBankAccount[] | undefined>(undefined);
-  const [isLoading, setIsLoading] = React.useState<boolean>(true);
-  const [loadError, setLoadError] = React.useState<string>('');
-  const [form, setForm] = React.useState<IAccountForm | undefined>(undefined);
-  const [formError, setFormError] = React.useState<string>('');
-  const [isBusy, setIsBusy] = React.useState<boolean>(false);
-  const isMountedRef = React.useRef<boolean>(true);
-
-  const load = React.useCallback((): void => {
-    setIsLoading(true);
-    setLoadError('');
-    loadBankAccounts({ siteUrl, spHttpClient }).then(
-      (records: IBankAccount[]): void => {
-        if (isMountedRef.current) {
-          setAccounts(records);
-          setIsLoading(false);
-        }
-      },
-      (error: Error): void => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể tải tài khoản nhận tiền', error);
-        if (isMountedRef.current) {
-          setLoadError('Không tải được tài khoản nhận tiền.');
-          setIsLoading(false);
-        }
-      }
-    );
-  }, [siteUrl, spHttpClient]);
-
-  React.useEffect(() => {
-    isMountedRef.current = true;
-    load();
-    return (): void => {
-      isMountedRef.current = false;
-    };
-  }, [load]);
-
-  const accountList: IBankAccount[] = accounts || [];
-  const usedEntities: string[] = accountList.map((account: IBankAccount) => account.legalEntity);
-  const missingEntities: string[] = props.assets
-    .map((asset: IAssetItem) => asset.legalEntity)
-    .filter(
-      (entity: string, index: number, all: string[]) =>
-        !!entity &&
-        all.indexOf(entity) === index &&
-        !accountList.some((account: IBankAccount) => account.legalEntity === entity && !!account.accountNumber)
-    );
-  const duplicatedEntities: string[] = usedEntities.filter(
-    (entity: string, index: number) => usedEntities.indexOf(entity) !== index
-  );
-
-  function openForm(nextForm: IAccountForm): void {
-    setFormError('');
-    setForm(nextForm);
-  }
-
-  function closeForm(): void {
-    if (!isBusy) {
-      setForm(undefined);
-    }
-  }
-
-  function handleCheck(target: IAccountForm): void {
-    const accountNumber: string = normalizeAccountInput(target.accountNumber);
-    const current: IBankAccount | undefined = target.current;
-
-    if (!target.isDelete) {
-      if (!target.legalEntity) {
-        setFormError('Vui lòng chọn pháp nhân.');
-        return;
-      }
-      if (!isValidAccountNumber(accountNumber)) {
-        setFormError('Số tài khoản phải gồm 6 đến 20 chữ số.');
-        return;
-      }
-      if (current && current.legalEntity === target.legalEntity && current.accountNumber === accountNumber) {
-        setFormError('Chưa có thay đổi nào.');
-        return;
-      }
-    }
-
-    setFormError('');
-
-    if (!current) {
-      setForm({ ...target, accountNumber, unpaidCount: 0 });
-      return;
-    }
-
-    setIsBusy(true);
-    getUnpaidOrderCount({ siteUrl, spHttpClient }, props.assets, current.legalEntity).then(
-      (unpaidCount: number): void => {
-        if (!isMountedRef.current) {
-          return;
-        }
-        setIsBusy(false);
-        // Xóa hoặc đổi tên pháp nhân sẽ làm đơn chưa thanh toán mất thông tin chuyển khoản.
-        if (unpaidCount > 0 && (target.isDelete || target.legalEntity !== current.legalEntity)) {
-          setFormError(
-            'Pháp nhân này còn ' +
-              String(unpaidCount) +
-              ' đơn chưa thanh toán nên không thể ' +
-              (target.isDelete ? 'xóa.' : 'đổi pháp nhân.')
-          );
-          return;
-        }
-        setForm({ ...target, accountNumber, unpaidCount });
-      },
-      (error: Error): void => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể kiểm tra đơn chưa thanh toán', error);
-        if (isMountedRef.current) {
-          setIsBusy(false);
-          setFormError('Không kiểm tra được đơn chưa thanh toán nên chưa thể lưu. Vui lòng thử lại.');
-        }
-      }
-    );
-  }
-
-  function handleSave(target: IAccountForm): void {
-    const options = { siteUrl, spHttpClient };
-    setIsBusy(true);
-
-    (target.isDelete && target.current
-      ? deleteBankAccount(options, target.current)
-      : saveBankAccount(options, target.current, target.legalEntity, target.accountNumber)
-    ).then(
-      (): void => {
-        showToast(target.isDelete ? 'Đã xóa tài khoản.' : 'Đã lưu tài khoản.', 'success');
-        props.onChanged();
-        if (isMountedRef.current) {
-          setIsBusy(false);
-          setForm(undefined);
-          load();
-        }
-      },
-      (error: Error): void => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể lưu tài khoản nhận tiền', error);
-        showToast(
-          isConflictError(error)
-            ? 'Tài khoản vừa được người khác thay đổi hoặc pháp nhân đã có tài khoản. Đã tải lại, vui lòng kiểm tra.'
-            : 'Không lưu được tài khoản. Vui lòng kiểm tra quyền sửa list rồi thử lại.',
-          'error'
-        );
-        if (isMountedRef.current) {
-          setIsBusy(false);
-          setForm(undefined);
-          load();
-        }
-      }
-    );
-  }
+  const {
+    hasAccounts,
+    accountList,
+    isLoading,
+    loadError,
+    load,
+    usedEntities,
+    missingEntities,
+    duplicatedEntities,
+    form,
+    setForm,
+    formError,
+    isBusy,
+    openForm,
+    closeForm,
+    handleCheck,
+    handleSave
+  } = useBankAccounts({
+    siteUrl: props.siteUrl,
+    spHttpClient: props.spHttpClient,
+    assets: props.assets,
+    onChanged: props.onChanged
+  });
 
   const columns: IDataTableColumn<IBankAccount>[] = [
     { key: 'legalEntity', header: 'Pháp nhân', render: (account: IBankAccount) => account.legalEntity || '(trống)' },
@@ -245,7 +95,7 @@ export function BankAccountSettings(props: IBankAccountSettingsProps): React.Rea
         </div>
         <AppButton
           variant="secondary"
-          disabled={!accounts || isLoading}
+          disabled={!hasAccounts || isLoading}
           onClick={(): void => openForm({ legalEntity: '', accountNumber: '', isDelete: false })}
         >
           Thêm tài khoản
@@ -255,7 +105,7 @@ export function BankAccountSettings(props: IBankAccountSettingsProps): React.Rea
       <DataGate
         isLoading={isLoading}
         errorMessage={loadError}
-        hasData={!!accounts}
+        hasData={hasAccounts}
         loadingMessage="Đang tải tài khoản nhận tiền..."
         onRetry={load}
       >

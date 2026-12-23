@@ -1,8 +1,13 @@
-import type { IOrderDetail, IOrderItem } from '../orderDetail/types';
-import type { IAssetItem } from '../types';
-import type { IBankInfoRecord } from '../services/bankInfoService';
-import type { IStockReturn } from '../services/orderEditService';
-import type { IUserTransactionLineRecord, IUserTransactionRecord } from '../services/orderTransactionService';
+import { HANDOVER_STATUS, PAYMENT_STATUS } from '../constants/orderStatus';
+import type {
+  IAssetItem,
+  IBankInfoRecord,
+  IOrderDetail,
+  IOrderItem,
+  IStockReturn,
+  IUserTransactionLineRecord,
+  IUserTransactionRecord
+} from '../types';
 
 export function createAssetPlaceholder(label: string): string {
   const svg: string =
@@ -34,26 +39,26 @@ export function getOrderStateFromStatuses(
   paymentStatus: string,
   handoverStatus: string
 ): Pick<IOrderDetail, 'currentStep' | 'paymentStatus' | 'handoverStatus'> {
-  if (handoverStatus === 'Đã bàn giao') {
+  if (handoverStatus === HANDOVER_STATUS.done) {
     return {
       currentStep: 'Hoàn tất',
-      paymentStatus: paymentStatus || 'Đã thanh toán',
-      handoverStatus: 'Đã bàn giao'
+      paymentStatus: paymentStatus || PAYMENT_STATUS.paid,
+      handoverStatus: HANDOVER_STATUS.done
     };
   }
 
-  if (paymentStatus === 'Đã thanh toán') {
+  if (paymentStatus === PAYMENT_STATUS.paid) {
     return {
       currentStep: 'Bàn giao',
-      paymentStatus: 'Đã thanh toán',
-      handoverStatus: handoverStatus || 'Chờ bàn giao'
+      paymentStatus: PAYMENT_STATUS.paid,
+      handoverStatus: handoverStatus || HANDOVER_STATUS.waiting
     };
   }
 
   return {
     currentStep: 'Thanh toán',
-    paymentStatus: paymentStatus || 'Chờ xác nhận',
-    handoverStatus: handoverStatus || 'Chưa bàn giao'
+    paymentStatus: paymentStatus || PAYMENT_STATUS.pending,
+    handoverStatus: handoverStatus || HANDOVER_STATUS.notReady
   };
 }
 

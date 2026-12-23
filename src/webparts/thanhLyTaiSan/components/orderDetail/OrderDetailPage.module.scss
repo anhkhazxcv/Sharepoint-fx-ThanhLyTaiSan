@@ -1,24 +1,27 @@
 @import '../../styles/liquidation-theme';
 
 .page {
-  padding: 24px;
-  color: #3b3326;
+  padding: $space-5;
+  color: $text-ink;
 }
 
 .pageHeader {
-  margin-top: 18px;
-  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: $space-3;
+  margin-top: $space-4;
+  margin-bottom: $space-4;
 }
 
 .title {
+  @include ty-detail-title;
   margin: 0;
-  font-size: $mag-font-title-xl;
-  font-weight: 600;
-  color: $mag-text-title;
+  color: $text-ink;
 }
 
 .toolbarRow {
-  margin-bottom: 16px;
+  margin-bottom: $space-4;
 }
 
 .tableSection {
@@ -28,22 +31,17 @@
 .statusRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 10px;
+  gap: $space-2;
+  margin-top: $space-2;
 }
 
-@media (max-width: 640px) {
+@include on-mobile {
   .page {
-    padding: 16px;
+    padding: $space-4;
   }
 
   .pageHeader {
-    margin-top: 14px;
-    margin-bottom: 14px;
-  }
-
-  .title {
-    font-size: $mag-font-title-lg;
-    line-height: 1.3;
+    margin-top: $space-3;
+    margin-bottom: $space-3;
   }
 }

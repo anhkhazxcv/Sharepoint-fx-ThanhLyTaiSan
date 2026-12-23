@@ -1,24 +1,22 @@
+import { ORDER_TRANSITIONS, canConfirmHandover, canConfirmPayment, canDeleteOrder } from '../domain/orderWorkflow';
+import type {
+  IAssetItem,
+  IOrderDetail,
+  IOrderLineChange,
+  IPaymentConfirmation,
+  IStockReturn,
+  IUserTransactionRecord
+} from '../types';
 import type { Dispatch, SetStateAction } from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
-import type { IOrderDetail } from '../orderDetail/types';
-import type { IDeleteOrderResult, IUserTransactionRecord } from '../services/orderTransactionService';
-import {
-  deleteUnpaidTransactionOrder,
-  updateOrderPaymentStatus,
-  updateTransactionStatus
-} from '../services/orderTransactionService';
-import {
-  editUnpaidOrder,
-  type IEditUnpaidOrderResult,
-  type IOrderLineChange,
-  type IStockReturn
-} from '../services/orderEditService';
+import { deleteUnpaidTransactionOrder, type IDeleteOrderResult } from '../services/orderDeleteService';
+import { updateOrderPaymentStatus, updateTransactionStatus } from '../services/orderTransactionService';
+import { editUnpaidOrder, type IEditUnpaidOrderResult } from '../services/orderEditService';
 import { createOperationId, writeAuditLog, type TAuditResult } from '../services/auditLogService';
 import { runWithConcurrency } from '../services/batchConcurrencyUtils';
 import { sendOrderEmail } from '../services/emailService';
 import type { TToastVariant } from '../ToastProvider';
-import type { IAssetItem } from '../types';
-import { applyRestockToAssetState } from './orderMappers';
+import { applyRestockToAssetState } from '../domain/orderMappers';
 
 export type TAdminActionLoading = 'payment' | 'handover' | 'delete' | 'edit' | undefined;
 
@@ -50,12 +48,6 @@ function logStatusChange(ctx: IOrderActionsContext, orderId: string, action: str
   ]);
 }
 
-/** Số bút toán ngân hàng dùng để xác nhận (từ màn Đối soát). */
-export interface IPaymentConfirmation {
-  paymentRef: string;
-  expectedTotalAmount: number;
-}
-
 export function confirmPaymentForOrder(
   ctx: IOrderActionsContext,
   orderId: string,
@@ -67,11 +59,15 @@ export function confirmPaymentForOrder(
     return Promise.reject(new Error('Không tìm thấy đơn hàng hợp lệ để xác nhận thanh toán.'));
   }
 
+  if (!canConfirmPayment(targetOrder)) {
+    return Promise.reject(new Error('Đơn hàng đã được xác nhận thanh toán hoặc đã bàn giao.'));
+  }
+
   return updateOrderPaymentStatus({
     siteUrl: ctx.siteUrl,
     spHttpClient: ctx.spHttpClient,
     orderId: targetOrder.orderCode,
-    paymentStatus: 'Đã thanh toán',
+    paymentStatus: ORDER_TRANSITIONS.payment.paymentStatus,
     paymentRef: confirmation ? confirmation.paymentRef : undefined,
     expectedTotalAmount: confirmation ? confirmation.expectedTotalAmount : undefined
   })
@@ -80,7 +76,7 @@ export function confirmPaymentForOrder(
         siteUrl: ctx.siteUrl,
         spHttpClient: ctx.spHttpClient,
         orderId: targetOrder.orderCode,
-        status: 'Chờ bàn giao'
+        status: ORDER_TRANSITIONS.payment.handoverStatus
       });
     })
     .then(
@@ -98,8 +94,8 @@ export function confirmPaymentForOrder(
       }
     )
     .then((): string => {
-      ctx.updatePaymentStatusInState(orderId, 'Đã thanh toán');
-      ctx.updateTransactionStatusInState(orderId, 'Chờ bàn giao');
+      ctx.updatePaymentStatusInState(orderId, ORDER_TRANSITIONS.payment.paymentStatus);
+      ctx.updateTransactionStatusInState(orderId, ORDER_TRANSITIONS.payment.handoverStatus);
 
       sendOrderEmail(ctx.powerAutomateEmailUrl, 'XacNhanThanhToan', targetOrder.buyerEmail, targetOrder);
 
@@ -114,11 +110,15 @@ export function confirmHandoverForOrder(ctx: IOrderActionsContext, orderId: stri
     return Promise.reject(new Error('Không tìm thấy đơn hàng hợp lệ để xác nhận bàn giao.'));
   }
 
+  if (!canConfirmHandover(targetOrder)) {
+    return Promise.reject(new Error('Đơn hàng chưa thanh toán hoặc đã bàn giao.'));
+  }
+
   return updateTransactionStatus({
     siteUrl: ctx.siteUrl,
     spHttpClient: ctx.spHttpClient,
     orderId: targetOrder.orderCode,
-    status: 'Đã bàn giao'
+    status: ORDER_TRANSITIONS.handover.handoverStatus
   }).then(
     (): void => logStatusChange(ctx, targetOrder.orderCode, 'Xác nhận bàn giao', 'Thành công'),
     (error: Error): void => {
@@ -126,7 +126,7 @@ export function confirmHandoverForOrder(ctx: IOrderActionsContext, orderId: stri
       throw error;
     }
   ).then((): string => {
-    ctx.updateTransactionStatusInState(orderId, 'Đã bàn giao');
+    ctx.updateTransactionStatusInState(orderId, ORDER_TRANSITIONS.handover.handoverStatus);
 
     sendOrderEmail(ctx.powerAutomateEmailUrl, 'XacNhanBanGiao', targetOrder.buyerEmail, targetOrder);
 
@@ -262,71 +262,92 @@ export function handleConfirmBulkHandover(ctx: IOrderActionsContext, orderIds: s
     });
 }
 
-export function handleDeleteOrder(ctx: IOrderActionsContext, orderId: string): Promise<boolean> {
-  if (!ctx.hasAdminRole || ctx.adminActionLoading !== undefined) {
-    return Promise.resolve(false);
+function formatStockReturns(entries: IStockReturn[]): string {
+  const quantities: Record<string, number> = {};
+
+  entries.forEach((entry: IStockReturn): void => {
+    quantities[entry.productCode] = (quantities[entry.productCode] || 0) + entry.quantity;
+  });
+
+  return Object.keys(quantities)
+    .map((productCode: string) => productCode + ' (+' + String(quantities[productCode]) + ')')
+    .join(', ');
+}
+
+/**
+ * Xóa các đơn chưa thanh toán và hoàn tồn kho. Trả về mã các đơn đã xóa.
+ * Xóa lần lượt từng đơn: các đơn thường chung sản phẩm, chạy song song sẽ tranh nhau cập nhật tồn kho.
+ */
+export async function handleDeleteOrders(ctx: IOrderActionsContext, orderIds: string[]): Promise<string[]> {
+  if (!ctx.hasAdminRole || ctx.adminActionLoading !== undefined || !orderIds.length) {
+    return [];
   }
 
-  const targetRecord: IUserTransactionRecord | undefined = ctx.adminTransactionRecords.filter(
-    (record: IUserTransactionRecord): boolean => record.orderId === orderId
-  )[0];
-
-  if (!targetRecord) {
-    ctx.showToast('Không tìm thấy đơn hàng để xóa.', 'error');
-    return Promise.resolve(false);
-  }
-
-  if (targetRecord.paymentStatus === 'Đã thanh toán') {
-    ctx.showToast('Chỉ có thể xóa đơn chưa được xác nhận thanh toán.', 'error');
-    return Promise.resolve(false);
-  }
+  const deletedIds: string[] = [];
+  const failedCodes: string[] = [];
+  let unresolvedStock: IStockReturn[] = [];
 
   ctx.setAdminActionLoading('delete');
 
-  return deleteUnpaidTransactionOrder({
-    siteUrl: ctx.siteUrl,
-    spHttpClient: ctx.spHttpClient,
-    orderId: targetRecord.orderCode
-  })
-    .then((result: IDeleteOrderResult): boolean => {
-      ctx.setTransactionRecords((prevRecords: IUserTransactionRecord[]): IUserTransactionRecord[] => {
-        return prevRecords.filter((record: IUserTransactionRecord): boolean => record.orderId !== orderId);
-      });
-      ctx.setAdminTransactionRecords((prevRecords: IUserTransactionRecord[]): IUserTransactionRecord[] => {
-        return prevRecords.filter((record: IUserTransactionRecord): boolean => record.orderId !== orderId);
-      });
-      ctx.setAssets((prevAssets: IAssetItem[]): IAssetItem[] => {
-        return applyRestockToAssetState(prevAssets, result.restoredStock);
-      });
+  for (let index: number = 0; index < orderIds.length; index += 1) {
+    const orderId: string = orderIds[index];
+    const record: IUserTransactionRecord | undefined = ctx.adminTransactionRecords.filter(
+      (item: IUserTransactionRecord): boolean => item.orderId === orderId
+    )[0];
 
-      if (ctx.currentAdminOrderId === orderId) {
-        ctx.navigateToAdminOrderList();
-      }
+    if (!record || !canDeleteOrder(record.paymentStatus)) {
+      failedCodes.push(record ? record.orderCode : orderId);
+      continue;
+    }
 
-      if (result.unresolvedStock.length) {
-        ctx.showToast(
-          'Đã xóa đơn nhưng chưa hoàn được tồn kho: ' +
-            result.unresolvedStock
-              .map((entry: IStockReturn) => entry.productCode + ' (+' + String(entry.quantity) + ')')
-              .join(', ') +
-            '. Vui lòng kiểm tra bảng log.',
-          'error'
-        );
-      } else {
-        ctx.showToast('Xóa đơn hàng thành công.', 'success');
-      }
-      return true;
-    })
-    .catch((error: Error): boolean => {
+    try {
+      const result: IDeleteOrderResult = await deleteUnpaidTransactionOrder({
+        siteUrl: ctx.siteUrl,
+        spHttpClient: ctx.spHttpClient,
+        orderId: record.orderCode
+      });
+      const removeOrder = (records: IUserTransactionRecord[]): IUserTransactionRecord[] =>
+        records.filter((item: IUserTransactionRecord): boolean => item.orderId !== orderId);
+
+      deletedIds.push(orderId);
+      unresolvedStock = unresolvedStock.concat(result.unresolvedStock);
+      ctx.setTransactionRecords(removeOrder);
+      ctx.setAdminTransactionRecords(removeOrder);
+      ctx.setAssets((assets: IAssetItem[]): IAssetItem[] => applyRestockToAssetState(assets, result.restoredStock));
+    } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Không thể xóa đơn hàng chưa thanh toán', error);
-      ctx.showToast('Không thể xóa đơn hàng. Vui lòng thử lại.', 'error');
-      return false;
-    })
-    .then((result: boolean): boolean => {
-      ctx.setAdminActionLoading(undefined);
-      return result;
-    });
+      failedCodes.push(record.orderCode);
+    }
+  }
+
+  ctx.setAdminActionLoading(undefined);
+
+  if (ctx.currentAdminOrderId && deletedIds.indexOf(ctx.currentAdminOrderId) >= 0) {
+    ctx.navigateToAdminOrderList();
+  }
+
+  if (unresolvedStock.length) {
+    ctx.showToast(
+      'Đã xóa ' +
+        String(deletedIds.length) +
+        ' đơn nhưng chưa hoàn được tồn kho: ' +
+        formatStockReturns(unresolvedStock) +
+        '. Vui lòng kiểm tra bảng log.',
+      'error'
+    );
+  } else if (deletedIds.length) {
+    ctx.showToast('Đã xóa ' + String(deletedIds.length) + ' đơn hàng và hoàn lại tồn kho.', 'success');
+  }
+
+  if (failedCodes.length) {
+    ctx.showToast(
+      'Không xóa được ' + String(failedCodes.length) + ' đơn: ' + failedCodes.join(', ') + '. Vui lòng tải lại rồi kiểm tra.',
+      'error'
+    );
+  }
+
+  return deletedIds;
 }
 
 export function handleEditOrder(
@@ -363,9 +384,7 @@ export function handleEditOrder(
       if (result.unresolvedStock.length) {
         ctx.showToast(
           'Đã sửa đơn nhưng chưa xác nhận được việc hoàn tồn kho: ' +
-            result.unresolvedStock
-              .map((entry: IStockReturn) => entry.productCode + ' (+' + String(entry.quantity) + ')')
-              .join(', ') +
+            formatStockReturns(result.unresolvedStock) +
             '. Vui lòng kiểm tra tồn kho các sản phẩm này.',
           'error'
         );

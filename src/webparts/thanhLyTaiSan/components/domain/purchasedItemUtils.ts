@@ -1,5 +1,6 @@
+import { HANDOVER_STATUS } from '../constants/orderStatus';
 import type { IOrderDetail, IOrderItem } from '../types';
-import { formatDate } from './format';
+import { formatDate } from '../utils/format';
 import { isOrderWithinDateRange } from './transactionExportUtils';
 
 export interface IPurchasedItemRow {
@@ -150,7 +151,7 @@ export function summarizePurchasedItems(rows: IPurchasedItemRow[]): IPurchasedIt
   rows.forEach((row: IPurchasedItemRow): void => {
     summary.totalQuantity += row.quantity;
     summary.totalAmount += row.amount;
-    if (row.handoverStatus !== 'Đã bàn giao') {
+    if (row.handoverStatus !== HANDOVER_STATUS.done) {
       summary.pendingHandoverQuantity += row.quantity;
     }
   });

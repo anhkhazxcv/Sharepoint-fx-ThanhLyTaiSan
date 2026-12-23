@@ -1,5 +1,5 @@
 import type { IOrderDetail, IOrderItem } from '../types';
-import { formatDate } from './format';
+import { formatDate } from '../utils/format';
 
 export interface ITransactionExportRow {
   'Mã đơn hàng': string;

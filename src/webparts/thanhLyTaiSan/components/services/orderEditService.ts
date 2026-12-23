@@ -1,32 +1,21 @@
+import { HANDOVER_STATUS } from '../constants/orderStatus';
+import { canEditOrder } from '../domain/orderWorkflow';
+import type { IOrderLineChange, IStockReturn, IUserTransactionLineRecord } from '../types';
 import { SPHttpClient, SPHttpClientResponse } from '@microsoft/sp-http';
 import { LST_CHI_TIET_DON_HANG, LST_DON_HANG } from '../constants/sharePointLists';
 import type { IAssetImportOperation } from './assetImportUtils';
 import { createOperationId, writeAuditLog, type IAuditLogEntry } from './auditLogService';
-import type { IUserTransactionLineRecord } from './orderTransactionService';
 import { executeSharePointBatch, type ISharePointBatchResult } from './sharePointBatchUtils';
 import { applyStockChanges, type IStockChange, type IStockChangeResult } from './stockChangeService';
-import { escapeODataValue, getNumberValue, getStringValue, updateListItemById, type TSharePointItem } from './sharePointListUtils';
+import { escapeODataValue, getWithRetry, getNumberValue, getStringValue, updateListItemById, type TSharePointItem } from './sharePointListUtils';
 
 const HTTP_PRECONDITION_FAILED: number = 412;
-
-export interface IOrderLineChange {
-  productCode: string;
-  /** Số lượng admin nhìn thấy khi mở hộp thoại, dùng để phát hiện đơn đã bị người khác sửa. */
-  currentQuantity: number;
-  /** 0 nghĩa là bỏ sản phẩm khỏi đơn. */
-  nextQuantity: number;
-}
 
 export interface IEditUnpaidOrderOptions {
   siteUrl: string;
   spHttpClient: SPHttpClient;
   orderId: string;
   changes: IOrderLineChange[];
-}
-
-export interface IStockReturn {
-  productCode: string;
-  quantity: number;
 }
 
 export interface IEditUnpaidOrderResult {
@@ -71,9 +60,7 @@ async function readOrderItems(
     selectFields.join(',') +
     '&$filter=' +
     encodeURIComponent("OrderId eq '" + escapeODataValue(options.orderId) + "'");
-  const response: SPHttpClientResponse = await options.spHttpClient.get(requestUrl, SPHttpClient.configurations.v1, {
-    headers: { Accept: 'application/json;odata.metadata=minimal' }
-  });
+  const response: SPHttpClientResponse = await getWithRetry(options.spHttpClient, requestUrl, 'application/json;odata.metadata=minimal');
 
   if (!response.ok) {
     throw new Error('Không thể đọc đơn hàng từ SharePoint list ' + listTitle + '.');
@@ -177,9 +164,9 @@ export async function editUnpaidOrder(options: IEditUnpaidOrderOptions): Promise
 
   const headerId: number = getNumberValue(headers[0], ['Id', 'ID']);
   const headerEtag: string = getStringValue(headers[0], ['@odata.etag']);
-  const handoverStatus: string = getStringValue(headers[0], ['Status'], 'Chưa bàn giao');
+  const handoverStatus: string = getStringValue(headers[0], ['Status'], HANDOVER_STATUS.notReady);
 
-  if (getStringValue(headers[0], ['PaymentStatus']) === 'Đã thanh toán' || handoverStatus !== 'Chưa bàn giao') {
+  if (!canEditOrder({ paymentStatus: getStringValue(headers[0], ['PaymentStatus']), handoverStatus })) {
     return rejectEdit('Chỉ có thể sửa đơn chưa được xác nhận thanh toán.');
   }
 

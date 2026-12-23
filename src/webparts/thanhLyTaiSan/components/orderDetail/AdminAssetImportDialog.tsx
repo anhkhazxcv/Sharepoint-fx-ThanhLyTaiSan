@@ -1,23 +1,9 @@
 import * as React from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { AppButton, ConfirmDialog } from '../common';
-import type { IAssetImportResult } from '../services/assetImportService';
-import { importAssetsFromExcel, loadProductCodeIdMap, previewAssetImportFromExcel } from '../services/assetImportService';
-import { useToast } from '../ToastProvider';
+import type { IAssetImportResult } from '../types';
+import { useAssetImport } from '../hooks/useAssetImport';
 import styles from './AdminAssetImportDialog.module.scss';
-
-type TImportDialogStep = 'pickFile' | 'preview' | 'importing' | 'result';
-
-function buildImportToastMessage(result: IAssetImportResult): string {
-  const summary: string =
-    'thêm mới ' + String(result.inserted) + ', cập nhật ' + String(result.updated);
-
-  if (result.failed > 0) {
-    return 'Import có lỗi: ' + summary + ', lỗi ' + String(result.failed);
-  }
-
-  return 'Import thành công: ' + summary;
-}
 
 export interface IAdminAssetImportDialogProps {
   isOpen: boolean;
@@ -28,46 +14,27 @@ export interface IAdminAssetImportDialogProps {
 }
 
 export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): React.ReactElement {
-  const { showToast } = useToast();
   const fileInputRef = React.useRef<HTMLInputElement>(null);
-  const [step, setStep] = React.useState<TImportDialogStep>('pickFile');
-  const [selectedFileName, setSelectedFileName] = React.useState<string>('');
-  const [fileBuffer, setFileBuffer] = React.useState<ArrayBuffer | undefined>(undefined);
-  const [totalRows, setTotalRows] = React.useState<number>(0);
-  const [insertCount, setInsertCount] = React.useState<number>(0);
-  const [updateCount, setUpdateCount] = React.useState<number>(0);
-  const [skippedEmptyRows, setSkippedEmptyRows] = React.useState<number>(0);
-  const [parseError, setParseError] = React.useState<string>('');
-  const [importResult, setImportResult] = React.useState<IAssetImportResult | undefined>(undefined);
-  const [batchProgress, setBatchProgress] = React.useState<string>('');
-
-  React.useEffect(() => {
-    if (!props.isOpen) {
-      setStep('pickFile');
-      setSelectedFileName('');
-      setFileBuffer(undefined);
-      setTotalRows(0);
-      setInsertCount(0);
-      setUpdateCount(0);
-      setSkippedEmptyRows(0);
-      setParseError('');
-      setImportResult(undefined);
-      setBatchProgress('');
-    }
-  }, [props.isOpen]);
-
-  // Chỉ báo hoàn tất khi đóng: trang cha ẩn dialog lúc tải lại dữ liệu nên sẽ mất màn hình kết quả.
-  function handleClose(): void {
-    if (step === 'importing') {
-      return;
-    }
-
-    props.onClose();
-
-    if (step === 'result' && importResult) {
-      props.onCompleted(importResult);
-    }
-  }
+  const {
+    step,
+    selectedFileName,
+    totalRows,
+    insertCount,
+    updateCount,
+    skippedEmptyRows,
+    parseError,
+    importResult,
+    batchProgress,
+    handleClose,
+    selectFile,
+    startImport
+  } = useAssetImport({
+    isOpen: props.isOpen,
+    siteUrl: props.siteUrl,
+    spHttpClient: props.spHttpClient,
+    onClose: props.onClose,
+    onCompleted: props.onCompleted
+  });
 
   function openFilePicker(): void {
     if (fileInputRef.current) {
@@ -75,7 +42,7 @@ export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): Rea
     }
   }
 
-  async function handleFileChange(event: React.ChangeEvent<HTMLInputElement>): Promise<void> {
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>): void {
     const inputElement: HTMLInputElement = event.target;
     const selectedFile: File | undefined = inputElement.files?.[0];
 
@@ -83,71 +50,11 @@ export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): Rea
       return;
     }
 
-    setParseError('');
-    setSelectedFileName(selectedFile.name);
-
-    try {
-      const buffer: ArrayBuffer = await selectedFile.arrayBuffer();
-      const existingCodeToIdMap: Map<string, number> = await loadProductCodeIdMap(props.siteUrl, props.spHttpClient);
-      const preview = await previewAssetImportFromExcel(buffer, existingCodeToIdMap);
-
-      setFileBuffer(buffer);
-      setTotalRows(preview.totalRows);
-      setInsertCount(preview.insertCount);
-      setUpdateCount(preview.updateCount);
-      setSkippedEmptyRows(preview.skippedEmptyRows);
-      setStep('preview');
-    } catch (error: unknown) {
-      const message: string = error instanceof Error ? error.message : 'Không đọc được file Excel.';
-      setParseError(message);
-      showToast(message, 'error');
-      setStep('pickFile');
-      setFileBuffer(undefined);
-    } finally {
+    // Xóa giá trị sau khi đọc xong để chọn lại đúng file đó vẫn được.
+    const clearInput = (): void => {
       inputElement.value = '';
-    }
-  }
-
-  async function handleConfirmImport(): Promise<void> {
-    if (!fileBuffer) {
-      return;
-    }
-
-    setStep('importing');
-    setBatchProgress('Đang ghi dữ liệu lên SharePoint...');
-
-    try {
-      const result: IAssetImportResult = await importAssetsFromExcel({
-        siteUrl: props.siteUrl,
-        spHttpClient: props.spHttpClient,
-        fileBuffer,
-        onProgress: (completedBatches: number, totalBatches: number): void => {
-          setBatchProgress('Đang ghi batch ' + String(completedBatches) + '/' + String(totalBatches) + '...');
-        }
-      });
-
-      if (result.failed === 0) {
-        showToast(buildImportToastMessage(result), 'success');
-        props.onCompleted(result);
-        props.onClose();
-        return;
-      }
-
-      showToast(buildImportToastMessage(result), 'error');
-      setImportResult(result);
-      setStep('result');
-    } catch (error: unknown) {
-      const message: string = error instanceof Error ? error.message : 'Import thất bại.';
-      showToast(message, 'error');
-      setImportResult({
-        inserted: 0,
-        updated: 0,
-        failed: totalRows,
-        errors: [message],
-        totalRows
-      });
-      setStep('result');
-    }
+    };
+    selectFile(selectedFile).then(clearInput, clearInput);
   }
 
   function renderBody(): React.ReactNode {
@@ -219,12 +126,7 @@ export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): Rea
         className={styles.fileInput}
         type="file"
         accept=".xlsx,.xls"
-        onChange={(event: React.ChangeEvent<HTMLInputElement>): void => {
-          handleFileChange(event).catch((error: Error) => {
-            setParseError(error.message);
-            showToast(error.message, 'error');
-          });
-        }}
+        onChange={handleFileChange}
       />
 
       <ConfirmDialog
@@ -251,9 +153,7 @@ export function AdminAssetImportDialog(props: IAdminAssetImportDialogProps): Rea
             ? {
                 label: 'Xác nhận import',
                 onClick: (): void => {
-                  handleConfirmImport().catch(() => {
-                    // handled in catch
-                  });
+                  startImport().then((): undefined => undefined, (): undefined => undefined);
                 }
               }
             : {

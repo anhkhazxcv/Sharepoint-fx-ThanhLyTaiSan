@@ -5,9 +5,8 @@ import { ActionToolbar } from './ActionToolbar';
 import { OrderEditDialog } from './OrderEditDialog';
 import { PaymentManagementTable } from './PaymentManagementTable';
 import { AppButton, ConfirmDialog, DialogSection, NoticeBanner, StatusBadge, getStatusBadgeVariantFromOrderStatus } from '../common';
-import { formatCurrency } from './utils/format';
-import type { IOrderLineChange } from '../services/orderEditService';
-import type { IOrderDetail } from './types';
+import { formatCurrency } from '../utils/format';
+import type { IOrderDetail, IOrderLineChange } from '../types';
 import styles from './OrderDetailPage.module.scss';
 
 export interface IOrderDetailPageProps {

@@ -1,40 +1,27 @@
 @import '../../styles/liquidation-theme';
 
 .badge {
+  @include ty-badge;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: $mag-radius-pill;
-  font-size: $mag-font-label;
-  font-weight: $mag-weight-bold;
+  gap: $space-1;
+  padding: 2px $space-2;
+  border: 1px solid transparent;
+  border-radius: $radius-pill;
+  line-height: $line-height-loose;
   white-space: nowrap;
 }
 
-.dot {
-  width: 7px;
-  height: 7px;
-  border-radius: $mag-radius-pill;
-  background: currentColor;
+.icon {
+  flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
 }
 
-.success {
-  background: $mag-status-success-bg;
-  color: $mag-status-success-text;
-}
-
-.warning {
-  background: $mag-status-warning-bg;
-  color: $mag-status-warning-text;
-}
-
-.neutral {
-  background: $mag-status-neutral-bg;
-  color: $mag-status-neutral-text;
-}
-
-.danger {
-  background: $mag-status-error-bg;
-  color: $mag-status-error-text;
+@each $variant in success, done, warning, neutral, danger {
+  .#{$variant} {
+    border-color: var(--st-#{$variant}-bd);
+    background: var(--st-#{$variant}-bg);
+    color: var(--st-#{$variant}-fg);
+  }
 }

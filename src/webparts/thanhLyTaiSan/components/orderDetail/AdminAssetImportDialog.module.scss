@@ -9,9 +9,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: $space-2;
   min-height: 140px;
-  padding: 20px;
+  padding: $space-4;
   border: 1px dashed $mag-border-input;
   border-radius: $mag-radius-md;
   background: $mag-surface-section;
@@ -41,15 +41,15 @@
 
 .summaryList {
   margin: 0;
-  padding-left: 18px;
+  padding-left: $space-4;
   color: $mag-text-body;
   font-size: $mag-font-meta;
   line-height: 1.6;
 }
 
 .errorList {
-  margin: 12px 0 0;
-  padding-left: 18px;
+  margin: $space-3 0 0;
+  padding-left: $space-4;
   color: $mag-status-error-text;
   font-size: $mag-font-meta;
   line-height: 1.5;

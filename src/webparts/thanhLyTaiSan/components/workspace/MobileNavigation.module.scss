@@ -1,0 +1,146 @@
+@import '../../styles/liquidation-theme';
+
+.appBar {
+  position: sticky;
+  top: 0;
+  z-index: $z-sticky;
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  height: $mobile-appbar-height;
+  padding: 0 $mobile-gutter;
+  border-bottom: 1px solid $border-color;
+  background: $surface-card;
+}
+
+.logo {
+  width: 28px;
+  height: auto;
+}
+
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: $text-ink;
+  font-size: $font-size-lg;
+  font-weight: $font-weight-extrabold;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// Dính đáy vùng cuộn của trang, không fixed: tránh đè thanh có sẵn của SharePoint
+.bottomNav {
+  position: sticky;
+  bottom: 0;
+  z-index: $z-sticky;
+  display: flex;
+  min-height: $mobile-bottomnav-height;
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid $border-color;
+  background: $surface-card;
+}
+
+.navItem {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: $space-1;
+  min-width: 0;
+  min-height: $btn-min-height-touch;
+  padding: 0 $space-1;
+  border: 0;
+  background: transparent;
+  color: $text-ink2;
+  font-family: inherit;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include phvb-focus-ring;
+  }
+}
+
+.icon {
+  position: relative;
+  display: inline-flex;
+}
+
+.badge {
+  position: absolute;
+  top: -6px;
+  left: 11px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 $space-1;
+  border-radius: $radius-pill;
+  background: $primary-color;
+  color: $surface-white;
+  font-size: $font-size-2xs;
+  font-weight: $font-weight-bold;
+  line-height: 16px;
+  text-align: center;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: $z-overlay;
+  display: flex;
+  align-items: flex-end;
+  background: $color-overlay;
+}
+
+.sheet {
+  width: 100%;
+  max-height: 92dvh;
+  padding: $space-2 $mobile-gutter calc(#{$space-4} + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  border-radius: $radius-card $radius-card 0 0;
+  background: $surface-card;
+}
+
+.sheetHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: $text-ink;
+  font-size: $font-size-lg;
+}
+
+.closeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: $btn-min-height-touch;
+  height: $btn-min-height-touch;
+  border: 0;
+  background: transparent;
+  color: $text-ink2;
+  cursor: pointer;
+}
+
+.sheetItem {
+  display: flex;
+  align-items: center;
+  gap: $space-4;
+  min-height: 48px;
+  padding: 0 $space-3;
+  border-radius: $radius-control;
+  color: $text-ink2;
+  font-weight: $font-weight-medium;
+  text-decoration: none;
+}
+
+.active {
+  color: $primary-color;
+  font-weight: $font-weight-bold;
+}
+
+.sheetItem.active {
+  background: $primary-light;
+}

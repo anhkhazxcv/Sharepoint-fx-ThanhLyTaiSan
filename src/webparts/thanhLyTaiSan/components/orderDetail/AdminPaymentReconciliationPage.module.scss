@@ -1,12 +1,11 @@
 @import '../../styles/liquidation-theme';
 
 .card {
-  margin: 24px;
-  padding: 24px;
+  margin: $space-5;
+  padding: $space-5;
   background: $mag-surface-card;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-dialog;
-  box-shadow: $mag-shadow-card;
 }
 
 .hiddenInput {
@@ -17,10 +16,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
-  padding: 32px 24px;
-  border: 2px dashed $mag-border-input;
+  gap: $space-3;
+  margin-bottom: $space-4;
+  padding: $space-6 $space-5;
+  border: 1px dashed $mag-border-input;
   border-radius: $mag-radius-md;
   background: $mag-surface-card;
   text-align: center;
@@ -34,7 +33,7 @@
 
 .guide {
   margin: 0;
-  padding-left: 20px;
+  padding-left: $space-4;
   text-align: left;
   color: $mag-text-muted;
   font-size: $mag-font-meta;
@@ -43,8 +42,8 @@
 .summary {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-bottom: 14px;
+  gap: $space-2 $space-4;
+  margin-bottom: $space-3;
   color: $mag-text-body;
   font-size: $mag-font-meta;
 }
@@ -52,31 +51,31 @@
 .kpiGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0;
+  gap: $space-3;
+  margin: $space-4 0;
 }
 
 .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 12px;
+  gap: $space-2;
+  margin-bottom: $space-3;
   border-bottom: 1px solid $mag-border-default;
 }
 
 .tab {
-  padding: 10px 14px;
+  padding: $space-3 $space-4;
+  font-family: inherit;
+  font-size: $font-size-base2;
   border: 0;
-  border-bottom: 3px solid transparent;
+  border-bottom: 2px solid transparent;
   background: none;
   color: $mag-text-muted;
-  font: inherit;
   font-weight: $mag-weight-bold;
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid $mag-accent-gold;
-    outline-offset: 2px;
+    @include phvb-focus-ring;
   }
 }
 
@@ -133,18 +132,18 @@
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid $mag-accent-gold;
-    outline-offset: 2px;
+    @include phvb-focus-ring;
   }
 }
 
 .orderSelect {
+  @include ty-input;
   min-width: 220px;
   max-width: 320px;
   height: 36px;
-  padding: 0 8px;
-  border: 1px solid $mag-border-input;
-  border-radius: $mag-radius-md;
+  padding: 0 $space-2;
+  border: 1.5px solid $mag-border-input;
+  border-radius: $radius-control;
   background: $mag-surface-card;
   color: $mag-text-body;
 }
@@ -155,19 +154,18 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-  padding: 12px 16px;
+  gap: $space-3;
+  margin-top: $space-4;
+  padding: $space-3 $space-4;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-md;
   background: $mag-surface-card;
-  box-shadow: $mag-shadow-card;
 }
 
-@media (max-width: 900px) {
+@include on-tablet-down {
   .card {
-    margin: 16px;
-    padding: 18px;
+    margin: $space-4;
+    padding: $space-4;
   }
 
   .kpiGrid {
@@ -183,13 +181,19 @@
 .headerActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: $space-2;
 }
 
 .tabToolbar {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: $space-2;
+  margin-bottom: $space-3;
+}
+
+@include on-mobile {
+  .footerBar {
+    bottom: calc(#{$mobile-bottomnav-height} + env(safe-area-inset-bottom));
+  }
 }

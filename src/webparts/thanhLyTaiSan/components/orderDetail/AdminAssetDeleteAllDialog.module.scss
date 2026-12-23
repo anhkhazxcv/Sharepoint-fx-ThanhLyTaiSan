@@ -1,7 +1,7 @@
 @import '../../styles/liquidation-theme';
 
 .text {
-  margin: 0 0 10px;
+  margin: 0 0 $space-2;
   font-size: $mag-font-meta;
   line-height: 1.6;
   color: $mag-text-body;
@@ -9,8 +9,8 @@
 
 .warningList,
 .errorList {
-  margin: 0 0 12px;
-  padding-left: 18px;
+  margin: 0 0 $space-3;
+  padding-left: $space-4;
   font-size: $mag-font-meta;
   line-height: 1.6;
   color: $mag-status-error-text;
@@ -19,16 +19,17 @@
 .confirmField {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: $space-2;
   font-size: $mag-font-meta;
   color: $mag-text-body;
 }
 
 .input {
-  height: 42px;
-  padding: 0 14px;
-  border: 1px solid $mag-border-input;
-  border-radius: $mag-radius-md;
+  @include ty-input;
+  height: $input-height;
+  padding: 0 $space-3;
+  border: 1.5px solid $mag-border-input;
+  border-radius: $radius-control;
   background: $mag-surface-card;
   color: $mag-text-body;
 }

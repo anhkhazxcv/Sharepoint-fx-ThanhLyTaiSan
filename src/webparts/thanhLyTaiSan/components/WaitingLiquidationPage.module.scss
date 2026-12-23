@@ -1,12 +1,12 @@
 @import '../styles/liquidation-theme';
 
 .waitPage {
-  min-height: 100vh;
+  min-height: 480px;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: linear-gradient(180deg, $mag-surface-page 0%, #fbfaf7 100%);
+  padding: $space-5;
+  background: $surface-muted;
 }
 
 .waitCard {
@@ -14,13 +14,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: $space-3;
   text-align: center;
-  padding: 32px 28px;
+  padding: $space-6 $space-6;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-dialog;
   background: $mag-surface-card;
-  box-shadow: $mag-shadow-card;
 }
 
 .logo {
@@ -32,7 +31,7 @@
 .title {
   margin: 0;
   color: $mag-text-title;
-  font-size: $mag-font-title-xl;
+  font-size: $font-size-2xl;
   line-height: 1.25;
   font-weight: $mag-weight-bold;
 }
@@ -49,16 +48,16 @@
   margin: 0;
   max-width: 620px;
   color: $mag-text-muted;
-  font-size: 16px;
+  font-size: $font-size-lg;
   line-height: 1.7;
 }
 
 .visualWrap {
-  margin-top: 6px;
+  margin-top: $space-2;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: $space-3;
 }
 
 .clockIcon {
@@ -67,7 +66,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: $mag-radius-pill;
+  border-radius: $radius-pill;
   border: 1px solid $mag-border-input;
   background: $mag-surface-section;
 }
@@ -75,17 +74,13 @@
 .clockIcon svg {
   width: 30px;
   height: 30px;
-  fill: none;
-  stroke: $mag-accent-dark;
-  stroke-width: 1.8;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  color: $primary-color;
 }
 
 .spinnerRow {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: $space-2;
 }
 
 .waitSpinner {
@@ -94,14 +89,14 @@
   height: 16px;
   border: 2px solid $mag-border-input;
   border-top-color: $mag-accent-dark;
-  border-radius: 50%;
+  border-radius: $radius-pill;
   animation: waitSpinnerRotate 0.8s linear infinite;
   flex-shrink: 0;
 }
 
 .spinnerLabel {
   color: $mag-text-accent;
-  font-size: 13px;
+  font-size: $font-size-base2;
   font-weight: $mag-weight-semibold;
 }
 
@@ -113,7 +108,7 @@
 
 .messageBar {
   width: min(620px, 100%);
-  margin-top: 4px;
+  margin-top: $space-1;
   text-align: left;
 }
 
@@ -122,36 +117,36 @@
 }
 
 .actionRow {
-  margin-top: 6px;
+  margin-top: $space-2;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
+  gap: $space-2;
 }
 
-@media (max-width: 960px) {
+@include on-tablet-down {
   .waitCard {
-    padding: 26px 22px;
+    padding: $space-5 $space-5;
     border-radius: $mag-radius-xl;
   }
 
   .title {
-    font-size: 26px;
+    font-size: $font-size-2xl;
   }
 
   .notice {
-    font-size: 21px;
+    font-size: $font-size-2xl;
   }
 }
 
-@media (max-width: 640px) {
+@include on-mobile {
   .waitPage {
-    padding: 14px;
+    padding: $space-3;
   }
 
   .waitCard {
-    padding: 20px 16px;
-    gap: 12px;
+    padding: $space-4 $space-4;
+    gap: $space-3;
   }
 
   .logo {
@@ -159,15 +154,15 @@
   }
 
   .title {
-    font-size: 22px;
+    font-size: $font-size-2xl;
   }
 
   .notice {
-    font-size: 19px;
+    font-size: $font-size-2xl;
   }
 
   .description {
-    font-size: 14px;
+    font-size: $font-size-body;
   }
 
   .actionRow {

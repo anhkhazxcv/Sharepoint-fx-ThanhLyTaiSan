@@ -1,28 +1,27 @@
 @import '../styles/liquidation-theme';
 
 .panel {
-  margin-bottom: 20px;
+  margin-bottom: $space-4;
 }
 
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 300px;
-  gap: 20px;
+  gap: $space-4;
   align-items: start;
 }
 
 .mainColumn {
   @include magPageCard;
-  padding: 18px;
+  padding: $space-4;
   background: $mag-surface-card;
-  box-shadow: $mag-shadow-card;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
+  gap: $space-4;
+  margin-bottom: $space-3;
 }
 
 .title {
@@ -33,7 +32,7 @@
 
 .subtitle {
   display: block;
-  margin-top: 4px;
+  margin-top: $space-1;
   font-size: $mag-font-meta;
   color: $mag-text-muted;
 }
@@ -42,23 +41,23 @@
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: $space-1;
   font-size: $mag-font-meta;
-  color: #5a5044;
+  color: $text-ink2;
 }
 
 .list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: $space-2;
 }
 
 .row {
   display: grid;
   grid-template-columns: auto 56px 1.5fr auto auto auto;
-  gap: 12px;
+  gap: $space-3;
   align-items: center;
-  padding: 12px 14px;
+  padding: $space-3 $space-3;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-md;
   background: $mag-surface-card;
@@ -89,13 +88,13 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, #f2eadc 0%, #fffaf3 100%);
+  background: $surface-muted;
 }
 
 .itemInfo {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: $space-1;
   min-width: 0;
 }
 
@@ -105,29 +104,29 @@
 
 .itemInfo span {
   font-size: $mag-font-label;
-  color: #7c6f61;
+  color: $text-ink2;
 }
 
 .quantityBox {
   display: flex;
   align-items: center;
-  gap: 8px;
-  color: #5a5044;
+  gap: $space-2;
+  color: $text-ink2;
 }
 
 .quantityBox input {
   width: 74px;
   height: 36px;
-  padding: 0 10px;
-  border: 1px solid $mag-border-input;
-  border-radius: $mag-radius-sm;
+  padding: 0 $space-2;
+  border: 1.5px solid $mag-border-input;
+  border-radius: $radius-control;
 }
 
 .priceCol {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 4px;
+  gap: $space-1;
   white-space: nowrap;
 }
 
@@ -138,11 +137,11 @@
 
 .summaryCard {
   @include magPageCard;
-  padding: 18px;
+  padding: $space-4;
   background: $mag-surface-section;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: $space-3;
 }
 
 .summaryTitle {
@@ -153,7 +152,7 @@
 .summaryRow {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: $space-3;
   font-size: $mag-font-meta;
   color: $mag-text-muted;
 }
@@ -161,8 +160,8 @@
 .summaryTotal {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  padding-top: 12px;
+  gap: $space-3;
+  padding-top: $space-3;
   border-top: 1px solid $mag-border-default;
   font-size: $mag-font-body;
   color: $mag-text-accent;
@@ -171,7 +170,7 @@
 .selectAll {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: $space-2;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -192,7 +191,7 @@
   width: 100%;
 }
 
-@media (max-width: 900px) {
+@include on-tablet-down {
   .layout {
     grid-template-columns: 1fr;
   }

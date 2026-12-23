@@ -4,7 +4,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: $space-2;
   white-space: nowrap;
 }
 
@@ -12,30 +12,9 @@
   @include magPrimaryButton;
 }
 
-.ghost {
-  @include magGhostButton;
-}
-
+.ghost,
 .secondary {
-  min-height: 42px;
-  padding: 0 18px;
-  border: 1px solid #d5b17a;
-  border-radius: $mag-radius-btn;
-  background: $mag-surface-section;
-  color: $mag-accent-dark;
-  font-size: $mag-font-meta;
-  font-weight: $mag-weight-bold;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: $mag-focus-ring;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-  }
+  @include magGhostButton;
 }
 
 .danger {

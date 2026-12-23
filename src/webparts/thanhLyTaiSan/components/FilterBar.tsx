@@ -1,15 +1,10 @@
 import * as React from 'react';
-import { FiX } from 'react-icons/fi';
+import { CloseIcon } from './MagIcons';
 import { AppButton } from './common';
 import { PurchaseLimitBadge } from './PurchaseLimitBadge';
 import { SearchBox } from './SearchBox';
-import type { IAssetFilters } from './types';
+import type { IAssetFilters, IFilterChip } from './types';
 import styles from './FilterBar.module.scss';
-
-export interface IFilterChip {
-  key: string;
-  label: string;
-}
 
 export interface IFilterBarProps {
   filters: IAssetFilters;
@@ -159,7 +154,7 @@ export function FilterBar(props: IFilterBarProps): React.ReactElement {
               onClick={(): void => props.onRemoveFilterChip(chip.key)}
             >
               {chip.label}
-              <FiX size={14} aria-hidden="true" />
+              <CloseIcon size={10} />
             </button>
           ))}
         </div>

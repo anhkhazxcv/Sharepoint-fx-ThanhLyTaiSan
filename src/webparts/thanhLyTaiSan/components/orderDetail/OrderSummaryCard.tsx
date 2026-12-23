@@ -1,6 +1,6 @@
 import * as React from 'react';
 import styles from './OrderSummaryCard.module.scss';
-import { formatCurrency, formatDate } from './utils/format';
+import { formatCurrency, formatDate } from '../utils/format';
 
 export interface IOrderSummaryCardProps {
   buyerName: string;

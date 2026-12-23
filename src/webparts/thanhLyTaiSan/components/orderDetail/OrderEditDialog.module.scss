@@ -3,17 +3,17 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: $space-2;
   max-height: 34vh;
-  margin: 14px 0;
+  margin: $space-3 0;
   overflow-y: auto;
 }
 
 .row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
+  gap: $space-3;
+  padding: $space-2 $space-3;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-md;
   background: $mag-surface-card;
@@ -46,7 +46,7 @@
 .quantity {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: $space-2;
   color: $mag-text-muted;
   font-size: $mag-font-sm;
   white-space: nowrap;
@@ -54,9 +54,9 @@
   input {
     width: 64px;
     height: 36px;
-    padding: 0 8px;
-    border: 1px solid $mag-border-input;
-    border-radius: $mag-radius-sm;
+    padding: 0 $space-2;
+    border: 1.5px solid $mag-border-input;
+    border-radius: $radius-control;
     box-sizing: border-box;
 
     &[aria-invalid='true'] {
@@ -66,7 +66,7 @@
 }
 
 .error {
-  margin: 0 0 12px;
+  margin: 0 0 $space-3;
   color: $mag-status-error-text;
   font-size: $mag-font-sm;
 }
@@ -74,8 +74,8 @@
 .total {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: $space-3;
+  margin-bottom: $space-3;
   color: $mag-text-body;
 
   del {
@@ -87,7 +87,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@include on-mobile {
   .row {
     flex-wrap: wrap;
   }

@@ -1,7 +1,8 @@
+import type { IAuditLogFilters, IAuditLogPage, IAuditLogRecord } from '../types';
 import { SPHttpClient, type SPHttpClientResponse } from '@microsoft/sp-http';
 import { LST_LOG } from '../constants/sharePointLists';
 import type { IAssetImportOperation } from './assetImportUtils';
-import { buildOrFilter, getNumberValue, getStringValue, type TSharePointItem } from './sharePointListUtils';
+import { buildOrFilter, getNumberValue, getWithRetry, getStringValue, type TSharePointItem } from './sharePointListUtils';
 import { executeImportBatches, type ISharePointBatchResult } from './sharePointBatchUtils';
 
 export type TAuditResult = 'Thành công' | 'Thất bại' | 'Cần kiểm tra';
@@ -97,49 +98,6 @@ export function writeAuditLog(siteUrl: string, spHttpClient: SPHttpClient, entri
   );
 }
 
-export const AUDIT_ACTIONS: string[] = [
-  'Trừ tồn khi đặt hàng',
-  'Tạo đơn',
-  'Hoàn tồn do đặt hàng lỗi',
-  'Sửa đơn',
-  'Hoàn tồn do sửa đơn',
-  'Xóa đơn',
-  'Hoàn tồn do xóa đơn',
-  'Xác nhận thanh toán',
-  'Xác nhận bàn giao',
-  'Import Excel',
-  'Xóa tài sản',
-  'Đổi cấu hình',
-  'Đổi tài khoản nhận tiền'
-];
-
-export interface IAuditLogRecord {
-  id: number;
-  created: string;
-  userName: string;
-  action: string;
-  result: string;
-  operationId: string;
-  orderId: string;
-  productCode: string;
-  stockBefore?: number;
-  quantityChange?: number;
-  stockAfter?: number;
-  detail: string;
-}
-
-export interface IAuditLogFilters {
-  /** Khớp chính xác mã đơn, mã sản phẩm hoặc mã thao tác. */
-  searchCode: string;
-  onlyIssues: boolean;
-  action: string;
-}
-
-export interface IAuditLogPage {
-  records: IAuditLogRecord[];
-  nextPageUrl?: string;
-}
-
 const PAGE_SIZE: number = 100;
 const ISSUE_RESULTS: TAuditResult[] = ['Thất bại', 'Cần kiểm tra'];
 
@@ -203,9 +161,7 @@ export async function getAuditLogs(
       '&$select=Id,Created,Title,Result,OperationId,OrderId,ProductCode,StockBefore,QuantityChange,StockAfter,Detail,Author/Title' +
       '&$expand=Author&$orderby=Id desc' +
       (filterQuery ? '&$filter=' + encodeURIComponent(filterQuery) : '');
-  const response: SPHttpClientResponse = await spHttpClient.get(requestUrl, SPHttpClient.configurations.v1, {
-    headers: { Accept: 'application/json;odata.metadata=none' }
-  });
+  const response: SPHttpClientResponse = await getWithRetry(spHttpClient, requestUrl, 'application/json;odata.metadata=none');
 
   if (response.status === HTTP_NOT_FOUND) {
     throw new Error('Chưa có bảng log (' + LST_LOG + ') trên SharePoint. Vui lòng chạy script tạo bảng log trước.');

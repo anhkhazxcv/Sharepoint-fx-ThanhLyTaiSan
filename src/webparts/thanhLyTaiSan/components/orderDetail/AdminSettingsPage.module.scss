@@ -1,17 +1,16 @@
 @import '../../styles/liquidation-theme';
 
 .card {
-  margin: 24px;
-  padding: 24px;
+  margin: $space-5;
+  padding: $space-5;
   background: $mag-surface-card;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-dialog;
-  box-shadow: $mag-shadow-card;
 }
 
 .section {
-  margin-top: 20px;
-  padding: 20px;
+  margin-top: $space-4;
+  padding: $space-4;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-md;
   background: $mag-surface-muted;
@@ -21,8 +20,8 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
+  gap: $space-4;
+  margin-bottom: $space-3;
 }
 
 .sectionTitle {
@@ -32,7 +31,7 @@
 }
 
 .hint {
-  margin: 4px 0 0;
+  margin: $space-1 0 0;
   font-size: $mag-font-meta;
   color: $mag-text-muted;
 }
@@ -41,15 +40,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 14px 0;
+  gap: $space-4;
+  padding: $space-3 0;
   border-top: 1px solid $mag-border-table;
 }
 
 .rowTitle {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: $space-2;
   font-weight: $mag-weight-bold;
   color: $mag-text-body;
 }
@@ -57,37 +56,35 @@
 .fields {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: $space-3;
 }
 
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: $space-2;
+  margin-bottom: $space-3;
 }
 
 .label {
-  font-size: $mag-font-label;
-  font-weight: $mag-weight-bold;
-  color: $mag-text-label;
+  @include ty-form-label;
 }
 
 .input {
+  @include ty-input;
   width: 100%;
-  height: 42px;
+  height: $input-height;
   box-sizing: border-box;
-  padding: 0 14px;
-  border: 1px solid $mag-border-input;
-  border-radius: $mag-radius-md;
+  padding: 0 $space-3;
+  border: 1.5px solid $mag-border-input;
+  border-radius: $radius-control;
   background: $mag-surface-card;
   color: $mag-text-body;
-  font: inherit;
   outline: none;
 
   &:focus {
     border-color: $mag-accent-gold;
-    box-shadow: $mag-focus-ring;
+    box-shadow: $mag-input-focus-ring;
   }
 }
 
@@ -99,49 +96,50 @@
 .actions {
   display: flex;
   justify-content: flex-end;
-  gap: 10px;
+  gap: $space-2;
 }
 
 .addRow {
   display: flex;
-  gap: 10px;
+  gap: $space-2;
 }
 
 .emailList {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  max-height: 240px;
-  margin: 14px 0;
+  gap: $space-2;
+  margin: $space-3 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 
 .emailItem {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 4px 6px 4px 12px;
+  gap: $space-2;
+  padding: $space-1 $space-2 $space-1 $space-3;
   border: 1px solid $mag-border-default;
-  border-radius: $mag-radius-pill;
+  border-radius: $radius-pill;
   background: $mag-surface-card;
   font-size: $mag-font-meta;
 }
 
 .removeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 50%;
+  border-radius: $radius-pill;
   background: none;
   color: $mag-status-error-text;
-  font-size: 16px;
+  font-size: $font-size-lg;
   line-height: 1;
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid $mag-accent-gold;
+    @include phvb-focus-ring;
   }
 
   &:disabled {
@@ -151,24 +149,24 @@
 }
 
 .notice {
-  margin-bottom: 14px;
+  margin-bottom: $space-3;
 }
 
 .change {
-  margin: 0 0 12px;
+  margin: 0 0 $space-3;
   overflow-wrap: anywhere;
 }
 
 .qr {
   display: block;
   width: 200px;
-  margin: 12px auto;
+  margin: $space-3 auto;
 }
 
-@media (max-width: 900px) {
+@include on-tablet-down {
   .card {
-    margin: 16px;
-    padding: 18px;
+    margin: $space-4;
+    padding: $space-4;
   }
 
   .fields {

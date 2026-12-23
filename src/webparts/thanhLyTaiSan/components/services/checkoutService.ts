@@ -1,17 +1,16 @@
+import { HANDOVER_STATUS, PAYMENT_STATUS } from '../constants/orderStatus';
 import type { SPHttpClient } from '@microsoft/sp-http';
-import type { IOrderDetail, IOrderItem } from '../orderDetail/types';
-import type { ICartItem } from '../types';
+import type { ICartItem, IOrderDetail, IOrderItem } from '../types';
 import { createOperationId, writeAuditLog, type IAuditLogEntry, type TAuditResult } from './auditLogService';
 import { clearCartItems } from './cartService';
 import { assertCanPurchase } from './purchaseRuleService';
+import { removeIncompleteOrder } from './orderDeleteService';
+import { createTransactionItem, generateUniqueOrderId } from './orderTransactionService';
 import {
-  createTransactionItem,
-  generateUniqueOrderId,
-  removeIncompleteOrder,
   reserveStockForOrder,
   restoreStockDeductions,
   type IReserveStockForOrderResult
-} from './orderTransactionService';
+} from './stockReservationService';
 
 export interface ICheckoutOptions {
   siteUrl: string;
@@ -31,8 +30,8 @@ function buildOrder(orderId: string, buyerName: string, items: ICartItem[]): IOr
     purchaseDate: new Date().toISOString(),
     totalAmount: items.reduce((sum: number, item: ICartItem) => sum + item.lineTotal, 0),
     currentStep: 'Thanh toán',
-    paymentStatus: 'Chờ xác nhận',
-    handoverStatus: 'Chưa bàn giao',
+    paymentStatus: PAYMENT_STATUS.pending,
+    handoverStatus: HANDOVER_STATUS.notReady,
     items: items.map((item: ICartItem, index: number): IOrderItem => ({
       id: orderId + (index < 9 ? '0' + String(index + 1) : String(index + 1)),
       assetId: item.assetId,

@@ -1,9 +1,10 @@
 import * as React from 'react';
-import type { IOrderDetail } from './types';
-import type { IAssetMonitorRecord } from '../services/assetMonitorUtils';
-import { getAssetStockStatusLabel, getAssetStockStatusVariant, type IAssetOrderLink } from '../services/assetMonitorUtils';
+import type { IOrderDetail } from '../types';
+import type { IAssetMonitorRecord } from '../domain/assetMonitorUtils';
+import { getAssetStockStatusLabel, getAssetStockStatusVariant, type IAssetOrderLink } from '../domain/assetMonitorUtils';
 import { AppButton, StatusBadge, getStatusBadgeVariantFromOrderStatus } from '../common';
-import { formatCurrency, formatDate } from './utils/format';
+import { CloseIcon } from '../MagIcons';
+import { formatCurrency, formatDate } from '../utils/format';
 import styles from './AdminAssetDetailPanel.module.scss';
 
 export interface IAdminAssetDetailPanelProps {
@@ -41,7 +42,7 @@ export function AdminAssetDetailPanel(props: IAdminAssetDetailPanelProps): React
           <span className={styles.subtitle}>Mã: {asset.assetCode}</span>
         </div>
         <button type="button" className={styles.closeButton} onClick={props.onClose} aria-label="Đóng chi tiết">
-          ×
+          <CloseIcon size={14} />
         </button>
       </div>
 

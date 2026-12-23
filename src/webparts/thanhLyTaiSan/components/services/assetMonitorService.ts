@@ -1,15 +1,13 @@
 import type { SPHttpClient } from '@microsoft/sp-http';
-import type { IAssetItem } from '../types';
+import type { IAssetItem, ICartLineRecord, IUserTransactionRecord } from '../types';
 import { getAssetsFromSharePoint } from './assetCatalogService';
-import type { ICartLineRecord } from './cartService';
-import type { IUserTransactionRecord } from './orderTransactionService';
 import { getListItems, getNumberValue, getStringValue, type TSharePointItem } from './sharePointListUtils';
 import { LST_CHI_TIET_GIO_HANG, LST_SAN_PHAM } from '../constants/sharePointLists';
 import {
   aggregateQuantityByProductCode,
   buildAssetMonitorRecord,
   type IAssetMonitorRecord
-} from './assetMonitorUtils';
+} from '../domain/assetMonitorUtils';
 
 export interface IAssetMonitorData {
   records: IAssetMonitorRecord[];

@@ -9,7 +9,8 @@ import * as ReactDOM from 'react-dom';
 import { act } from 'react-dom/test-utils';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { AdminAuditLogPage } from './AdminAuditLogPage';
-import { deleteAuditLogs, getAuditLogs, type IAuditLogRecord } from '../services/auditLogService';
+import { deleteAuditLogs, getAuditLogs } from '../services/auditLogService';
+import type { IAuditLogRecord } from '../types';
 
 /* eslint-disable @microsoft/spfx/pair-react-dom-render-unmount */
 

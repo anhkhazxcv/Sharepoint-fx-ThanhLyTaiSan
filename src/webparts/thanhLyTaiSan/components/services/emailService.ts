@@ -1,4 +1,4 @@
-import type { IOrderDetail, IOrderItem } from '../orderDetail/types';
+import type { IOrderDetail, IOrderItem } from '../types';
 
 /** Phải khớp với các nhánh Switch của flow TLTS_SendMail. */
 export type TOrderEmailType = 'TaoDonHang' | 'XacNhanThanhToan' | 'XacNhanBanGiao';

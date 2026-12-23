@@ -1,10 +1,9 @@
 import * as React from 'react';
-import { FiImage } from 'react-icons/fi';
-import { LuFlame } from 'react-icons/lu';
-import type { IAssetItem } from './types';
+import { DiscountIcon, NoImageIcon } from './MagIcons';
+import type { IAssetItem, TStatusBadgeVariant } from './types';
 import { formatCurrency } from './utils/format';
 import { getAssetDiscount, type IAssetDiscount } from './utils/assetPrice';
-import { AppButton, StatusBadge, type TStatusBadgeVariant } from './common';
+import { AppButton, StatusBadge } from './common';
 import styles from './AssetCard.module.scss';
 
 export interface IAssetCardProps {
@@ -289,7 +288,7 @@ function AssetCardComponent(props: IAssetCardProps): React.ReactElement {
         <div className={styles.imageFrame}>
           {!hasImage || isImageBroken ? (
             <div className={styles.imageFallback}>
-              <FiImage className={styles.imageFallbackIcon} aria-label="Không có ảnh" />
+              <NoImageIcon className={styles.imageFallbackIcon} />
               <span className={styles.imageFallbackText}>Không có ảnh</span>
             </div>
           ) : (
@@ -313,7 +312,6 @@ function AssetCardComponent(props: IAssetCardProps): React.ReactElement {
           <span className={styles.discountBadge}>-{discount.percent}%</span>
         )}
         <StatusBadge
-          dot
           label={getStatusLabel(asset)}
           variant={mapAssetStatusVariant(statusVariant)}
           className={`${styles.assetStatusBadge} ${discount ? styles.assetStatusBadgeWithDiscount : ''}`}
@@ -350,7 +348,7 @@ function AssetCardComponent(props: IAssetCardProps): React.ReactElement {
           </strong>
           {discount && (
             <span className={styles.savingsText}>
-              <LuFlame className={styles.savingsIcon} aria-hidden="true" />
+              <DiscountIcon className={styles.savingsIcon} />
               Tiết kiệm {formatCurrency(discount.savings)} ({discount.percent}%)
             </span>
           )}

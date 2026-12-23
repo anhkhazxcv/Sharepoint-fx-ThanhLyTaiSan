@@ -1,5 +1,6 @@
 import * as React from 'react';
 import logoMag from '../assets/logoMAG.png';
+import { WaitingIcon } from './MagIcons';
 import { AppButton, ConfirmDialog, NoticeBanner } from './common';
 import styles from './WaitingLiquidationPage.module.scss';
 
@@ -23,7 +24,7 @@ export function WaitingLiquidationPage(props: IWaitingLiquidationPageProps): Rea
     <section className={styles.waitPage}>
       <div className={styles.waitCard}>
         <img className={styles.logo} src={logoMag} alt="Logo MAG" />
-        <h1 className={styles.title}>HỆ THỐNG THANH LÝ TÀI SẢN MAG</h1>
+        <h1 className={styles.title}>Hệ thống thanh lý tài sản MAG</h1>
         <h2 className={styles.notice}>
           {props.errorMessage ? 'Chưa kiểm tra được phiên thanh lý' : 'Phiên thanh lý chưa bắt đầu'}
         </h2>
@@ -35,10 +36,7 @@ export function WaitingLiquidationPage(props: IWaitingLiquidationPageProps): Rea
 
         <div className={styles.visualWrap} aria-hidden="true">
           <div className={styles.clockIcon}>
-            <svg viewBox="0 0 24 24" role="presentation">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 7v5l3 2" />
-            </svg>
+            <WaitingIcon />
           </div>
           {isBusy && (
             <div className={styles.spinnerRow}>
@@ -61,7 +59,7 @@ export function WaitingLiquidationPage(props: IWaitingLiquidationPageProps): Rea
             Kiểm tra lại
           </AppButton>
           {props.isAdmin && !!props.onEnterAdminPreview && (
-            <AppButton variant="primary" onClick={props.onEnterAdminPreview} disabled={isBusy}>
+            <AppButton variant="ghost" onClick={props.onEnterAdminPreview} disabled={isBusy}>
               Vào mua hàng (Admin)
             </AppButton>
           )}

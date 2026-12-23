@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { FiCopy } from 'react-icons/fi';
+import { CopyIcon } from '../MagIcons';
 import { useToast } from '../ToastProvider';
 import { copyText } from '../utils/clipboard';
 import styles from './CopyButton.module.scss';
@@ -33,7 +33,7 @@ export function CopyButton(props: ICopyButtonProps): React.ReactElement {
       aria-label={'Sao chép ' + props.label}
       title={'Sao chép ' + props.label}
     >
-      <FiCopy size={14} aria-hidden="true" />
+      <CopyIcon size={12} />
     </button>
   );
 }

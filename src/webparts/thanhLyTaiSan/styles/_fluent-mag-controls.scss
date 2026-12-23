@@ -5,11 +5,11 @@
 
   :global {
     .ms-Dropdown-title {
-      height: 42px;
-      line-height: 40px;
-      padding: 0 14px;
-      border: 1px solid $mag-border-input;
-      border-radius: $mag-radius-md;
+      height: $input-height;
+      line-height: 39px;
+      padding: 0 $space-3;
+      border: 1.5px solid $mag-border-input;
+      border-radius: $radius-control;
       background: $mag-surface-card;
       color: $mag-text-body;
       font-family: $mag-font-family-base;
@@ -24,12 +24,12 @@
       &:focus,
       &:focus-visible {
         border-color: $mag-accent-gold;
-        box-shadow: $mag-focus-ring;
+        box-shadow: $mag-input-focus-ring;
       }
     }
 
     .ms-Dropdown--multiselect .ms-Dropdown-title {
-      min-height: 42px;
+      min-height: $input-height;
       height: auto;
       line-height: 1.4;
       padding-top: 8px;
@@ -41,12 +41,8 @@
     }
 
     .ms-Dropdown-label {
-      font-family: $mag-font-family-base;
-      font-size: $mag-font-label;
-      font-weight: $mag-weight-semibold;
-      color: $mag-text-label;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      @include ty-form-label;
+      font-family: $font-family-base;
       padding: 0;
       margin-bottom: 8px;
     }
@@ -54,7 +50,7 @@
     .ms-Dropdown-callout {
       border: 1px solid $mag-border-default;
       border-radius: $mag-radius-lg;
-      box-shadow: $mag-shadow-card;
+      box-shadow: $elevation-2;
     }
 
     .ms-Dropdown-item {
@@ -70,12 +66,12 @@
     }
 
     .ms-Dropdown-itemSelected {
-      background: $mag-surface-section;
+      background: $primary-light;
       color: $mag-text-accent;
       font-weight: $mag-weight-semibold;
 
       &:hover {
-        background: $mag-surface-section;
+        background: $primary-light;
         color: $mag-text-accent;
       }
     }
@@ -85,7 +81,7 @@
     }
 
     .ms-Checkbox.is-checked .ms-Checkbox-checkbox {
-      background: $mag-gradient-primary;
+      background: $primary-color;
       border-color: $mag-primary-border;
     }
 

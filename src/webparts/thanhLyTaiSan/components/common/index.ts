@@ -14,7 +14,7 @@ export { PageHeader } from './PageHeader';
 export type { IPageHeaderProps } from './PageHeader';
 
 export { StatusBadge, getStatusBadgeVariantFromOrderStatus } from './StatusBadge';
-export type { IStatusBadgeProps, TStatusBadgeVariant } from './StatusBadge';
+export type { IStatusBadgeProps } from './StatusBadge';
 
 export { EmptyState } from './EmptyState';
 export type { IEmptyStateProps } from './EmptyState';

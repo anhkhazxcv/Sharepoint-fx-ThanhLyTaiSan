@@ -3,46 +3,41 @@
 .filterShell {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  margin-top: 20px;
-  padding: 22px;
-  border-radius: 24px;
+  gap: $space-4;
+  margin-top: $space-4;
+  padding: $space-5;
+  border-radius: $radius-card;
   border: 1px solid $mag-border-default;
-  background: rgba(255, 253, 250, 0.94);
-  box-shadow: 0 16px 30px rgba(98, 77, 40, 0.07);
+  background: $surface-card;
 }
 
 .topBar {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 18px;
+  gap: $space-4;
 }
 
 .resultSummary {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: $space-2;
 }
 
 .resultLabel {
-  font-size: $mag-font-label;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #8b7358;
+  @include ty-label-upper;
 }
 
 .resultValue {
   font-size: $mag-font-title-lg;
-  font-weight: 800;
-  color: #261f18;
+  font-weight: $font-weight-extrabold;
+  color: $text-ink;
 }
 
 .utilityGroup {
   display: flex;
   align-items: flex-end;
-  gap: 14px;
+  gap: $space-3;
   flex-wrap: wrap;
 }
 
@@ -53,7 +48,7 @@
 .filterGrid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: $space-3;
   align-items: end;
 }
 
@@ -61,31 +56,28 @@
 .sortField {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: $space-2;
   min-width: 0;
 }
 
 .filterLabel {
-  font-size: $mag-font-label;
-  font-weight: 700;
-  color: #675847;
-  letter-spacing: 0.04em;
+  @include ty-form-label;
 }
 
 .select {
-  height: 46px;
-  padding: 0 14px;
-  border: 1px solid $mag-border-input;
-  border-radius: $mag-radius-btn;
-  background: #fffcf8;
-  font-size: $mag-font-sm;
-  color: #31271e;
+  @include ty-input;
+  height: $input-height;
+  padding: 0 $space-3;
+  border: 1.5px solid $mag-border-input;
+  border-radius: $radius-control;
+  background: $surface-card;
+  color: $text-ink;
   outline: none;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color $transition-fast, box-shadow $transition-fast;
 
   &:focus {
     border-color: $mag-accent-gold;
-    box-shadow: $mag-focus-ring;
+    box-shadow: $mag-input-focus-ring;
   }
 }
 
@@ -98,22 +90,22 @@
 .chipRow {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: $space-2;
 }
 
 .filterChip {
   display: inline-flex;
   align-items: center;
   min-height: 34px;
-  padding: 0 14px;
-  border-radius: $mag-radius-pill;
-  background: #f6eddf;
-  border: 1px solid #ead7b8;
+  padding: 0 $space-3;
+  border-radius: $radius-pill;
+  background: $primary-light;
+  border: 1px solid $border-color;
   color: $mag-text-accent;
   font-family: inherit;
   font-size: $mag-font-meta;
-  font-weight: 700;
-  gap: 6px;
+  font-weight: $font-weight-bold;
+  gap: $space-2;
   cursor: pointer;
 
   &:hover {
@@ -126,7 +118,7 @@
   }
 }
 
-@media (max-width: 1024px) {
+@include on-tablet-down {
   .topBar,
   .utilityGroup {
     flex-direction: column;
@@ -146,14 +138,14 @@
   }
 }
 
-@media (max-width: 640px) {
+@include on-mobile {
   .filterShell {
-    padding: 18px;
-    border-radius: 20px;
+    padding: $space-4;
+    border-radius: $radius-card;
   }
 
   .resultValue {
-    font-size: 20px;
+    font-size: $font-size-2xl;
   }
 
   .filterGrid {

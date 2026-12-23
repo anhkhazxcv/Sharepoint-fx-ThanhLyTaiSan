@@ -1,57 +1,53 @@
 @import '../../styles/liquidation-theme';
 
 .card {
-  margin: 24px;
-  padding: 24px;
+  margin: $space-5;
+  padding: $space-5;
   background: $mag-surface-card;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-dialog;
-  box-shadow: $mag-shadow-card;
 }
 
 .filterPanel {
   display: grid;
   grid-template-columns: 2fr 1fr 1fr;
-  gap: 14px;
-  margin-bottom: 16px;
+  gap: $space-3;
+  margin-bottom: $space-4;
 }
 
 .filterField {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: $space-2;
   min-width: 0;
 }
 
 .filterLabel {
-  font-size: $mag-font-label;
-  font-weight: $mag-weight-bold;
-  color: $mag-text-label;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  @include ty-form-label;
 }
 
 .searchRow {
   display: flex;
-  gap: 8px;
+  gap: $space-2;
 }
 
 .input,
 .select {
+  @include ty-input;
   flex: 1 1 auto;
   min-width: 0;
-  height: 42px;
+  height: $input-height;
   box-sizing: border-box;
-  padding: 0 14px;
-  border: 1px solid $mag-border-input;
-  border-radius: $mag-radius-md;
+  padding: 0 $space-3;
+  border: 1.5px solid $mag-border-input;
+  border-radius: $radius-control;
   background: $mag-surface-card;
   color: $mag-text-body;
   outline: none;
 
   &:focus {
     border-color: $mag-accent-gold;
-    box-shadow: $mag-focus-ring;
+    box-shadow: $mag-input-focus-ring;
   }
 }
 
@@ -79,8 +75,7 @@
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid $mag-accent-gold;
-    outline-offset: 2px;
+    @include phvb-focus-ring;
   }
 }
 
@@ -101,16 +96,16 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
+  gap: $space-3;
+  margin-top: $space-4;
   color: $mag-text-muted;
   font-size: $mag-font-meta;
 }
 
-@media (max-width: 900px) {
+@include on-tablet-down {
   .card {
-    margin: 16px;
-    padding: 18px;
+    margin: $space-4;
+    padding: $space-4;
   }
 
   .filterPanel {

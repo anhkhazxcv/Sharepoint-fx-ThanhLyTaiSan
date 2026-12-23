@@ -3,13 +3,28 @@
 
 .thanhLyTaiSan {
   @include magTypographyBase;
-  min-height: 100vh;
-  background: $mag-surface-page;
-  font-size: $mag-font-body;
-  font-weight: $mag-weight-regular;
-  line-height: 1.5;
+  @include phvb-typography-vars;
+  @include phvb-color-vars;
+  @include magStatusVars;
+  background: $bg-content;
+  color: $text-ink;
+  accent-color: $primary-color;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    @include phvb-reduced-motion;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font-family: inherit;
+  }
 }
 
 .teams {
-  font-family: $mag-font-family-base;
+  font-family: $font-family-base;
 }

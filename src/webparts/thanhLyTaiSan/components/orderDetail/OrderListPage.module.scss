@@ -1,29 +1,28 @@
 @import '../../styles/liquidation-theme';
 
 .page {
-  padding: 24px;
+  padding: $space-5;
 }
 
 .summaryChip {
   display: inline-flex;
   align-items: center;
   min-height: 34px;
-  padding: 0 12px;
-  border-radius: $mag-radius-pill;
+  padding: 0 $space-3;
+  border-radius: $radius-pill;
   background: $mag-surface-section;
-  border: 1px solid #efdfc5;
+  border: 1px solid $border-color;
   font-size: $mag-font-meta;
   font-weight: $mag-weight-bold;
   color: $mag-text-accent;
 }
 
 .card {
-  margin: 24px;
-  padding: 24px;
-  background: rgba(255, 255, 255, 0.96);
-  border: 1px solid #e7dccd;
-  border-radius: 24px;
-  box-shadow: 0 16px 30px rgba(67, 46, 23, 0.07);
+  margin: $space-5;
+  padding: $space-5;
+  background: $surface-card;
+  border: 1px solid $border-color;
+  border-radius: $radius-card;
 }
 
 .desktopTable {
@@ -35,65 +34,65 @@
 }
 
 .codeCell {
-  font-weight: 800;
-  color: #7b571f;
+  font-weight: $font-weight-extrabold;
+  color: $primary-color;
 }
 
 .mobileCard {
-  padding: 16px;
+  padding: $space-4;
   border: 1px solid $mag-border-default;
-  border-radius: 18px;
-  background: #fffaf4;
+  border-radius: $radius-card;
+  background: $surface-muted;
 }
 
 .mobileHeader {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 12px;
+  gap: $space-2;
+  margin-bottom: $space-3;
 }
 
 .mobileRow {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid #efe5d6;
+  gap: $space-3;
+  padding: $space-2 0;
+  border-top: 1px solid $border-color;
 }
 
 .mobileLabel {
   color: $mag-text-muted;
   font-size: $mag-font-label;
-  font-weight: 700;
+  font-weight: $font-weight-bold;
 }
 
 .emptyState {
-  margin: 24px;
+  margin: $space-5;
   min-height: 240px;
   border: 1px dashed $mag-border-input;
-  border-radius: 24px;
+  border-radius: $radius-card;
   background: $mag-surface-muted;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 24px;
+  gap: $space-2;
+  padding: $space-5;
   color: $mag-text-muted;
   text-align: center;
 }
 
-@media (max-width: 640px) {
+@include on-mobile {
   .card,
   .emptyState {
-    margin: 16px;
+    margin: $space-4;
   }
 
   .card {
-    padding: 18px;
-    border-radius: 20px;
+    padding: $space-4;
+    border-radius: $radius-card;
   }
 
   .desktopTable {
@@ -102,6 +101,6 @@
 
   .mobileList {
     display: grid;
-    gap: 12px;
+    gap: $space-3;
   }
 }

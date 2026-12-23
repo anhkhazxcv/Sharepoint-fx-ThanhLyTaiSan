@@ -1,10 +1,11 @@
 import * as React from 'react';
-import { FiAlertTriangle, FiCheckCircle, FiClipboard, FiLock } from 'react-icons/fi';
-import type { IOrderItem } from './types';
+import { MAG_MEDIA_QUERIES } from '../constants/breakpoints';
+import { EmptyOrderIcon, LockedIcon, StatusSuccessIcon, WarningIcon } from '../MagIcons';
+import type { IOrderItem } from '../types';
 import { CopyButton } from '../common';
 import { useMediaQuery } from '../hooks/useMediaQuery';
-import { formatCurrency } from './utils/format';
-import { buildVietQrImageUrl, DEFAULT_QR_BANK_SLUG } from '../services/bankInfoService';
+import { formatCurrency } from '../utils/format';
+import { buildVietQrImageUrl, DEFAULT_QR_BANK_SLUG } from '../domain/vietQr';
 import styles from './PaymentManagementTable.module.scss';
 
 // Phải khớp với DEFAULT_QR_BANK_SLUG dùng để sinh mã QR.
@@ -130,7 +131,7 @@ function BankInfo(props: IPaymentGroupProps): React.ReactElement {
   if (!group.bankAccountNumber) {
     return (
       <div className={styles.adminError}>
-        <FiAlertTriangle className={styles.adminErrorIcon} aria-hidden="true" />
+        <WarningIcon className={styles.adminErrorIcon} />
         <span className={styles.adminErrorTitle}>Chưa có thông tin thanh toán</span>
         <span className={styles.adminErrorMsg}>
           Vui lòng liên hệ admin để cấu hình tài khoản cho pháp nhân <strong>{group.legalEntity || 'này'}</strong>.
@@ -176,7 +177,7 @@ function QrInfo(props: IPaymentGroupProps): React.ReactElement {
   if (props.isPaid) {
     return (
       <div className={styles.paidNote}>
-        <FiCheckCircle size={22} aria-hidden="true" />
+        <StatusSuccessIcon size={18} />
         <span>Đã thanh toán</span>
       </div>
     );
@@ -195,7 +196,7 @@ function QrInfo(props: IPaymentGroupProps): React.ReactElement {
         </>
       ) : (
         <div className={styles.qrAdminError}>
-          <FiLock className={styles.qrAdminErrorIcon} aria-hidden="true" />
+          <LockedIcon className={styles.qrAdminErrorIcon} />
           <span className={styles.qrAdminErrorMsg}>Không thể tạo mã QR</span>
           <span className={styles.qrAdminErrorSub}>Vui lòng liên hệ admin</span>
         </div>
@@ -205,12 +206,12 @@ function QrInfo(props: IPaymentGroupProps): React.ReactElement {
 }
 
 export function PaymentManagementTable(props: IPaymentManagementTableProps): React.ReactElement {
-  const isMobileLayout: boolean = useMediaQuery('(max-width: 768px)');
+  const isMobileLayout: boolean = useMediaQuery(MAG_MEDIA_QUERIES.mobile);
 
   if (!props.items.length) {
     return (
       <div className={styles.emptyState}>
-        <FiClipboard className={styles.emptyIcon} aria-hidden="true" />
+        <EmptyOrderIcon className={styles.emptyIcon} />
         <strong>Chưa có tài sản trong đơn hàng</strong>
         <span>Dữ liệu sẽ hiển thị tại đây khi đơn hàng được tạo.</span>
       </div>
@@ -246,7 +247,7 @@ export function PaymentManagementTable(props: IPaymentManagementTableProps): Rea
   return (
     <div className={styles.wrapper}>
       <div className={styles.tableHeader}>
-        <h2 className={styles.tableTitle}>Bảng Quản Lý Thanh Toán Tài Sản</h2>
+        <h2 className={styles.tableTitle}>Thanh toán tài sản</h2>
       </div>
 
       <div className={styles.tableScroll}>

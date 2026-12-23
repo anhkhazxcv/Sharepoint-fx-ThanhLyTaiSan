@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { CloseIcon } from '../MagIcons';
 import { AppButton } from './AppButton';
 import styles from './ConfirmDialog.module.scss';
 
@@ -113,7 +114,7 @@ export function ConfirmDialog(props: IConfirmDialogProps): React.ReactElement {
             disabled={!!props.isBlocking}
             aria-label="Đóng hộp thoại"
           >
-            ×
+            <CloseIcon size={14} />
           </button>
         </div>
 

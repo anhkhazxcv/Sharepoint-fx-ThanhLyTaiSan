@@ -8,12 +8,8 @@ jest.mock('@microsoft/sp-http', () => ({
 }));
 
 import type { SPHttpClient } from '@microsoft/sp-http';
-import {
-  deleteUnpaidTransactionOrder,
-  getTransactionsByUser,
-  removeIncompleteOrder,
-  updateOrderPaymentStatus
-} from './orderTransactionService';
+import { deleteUnpaidTransactionOrder, removeIncompleteOrder } from './orderDeleteService';
+import { getTransactionsByUser, updateOrderPaymentStatus } from './orderTransactionService';
 
 type TMockResponse = {
   ok: boolean;

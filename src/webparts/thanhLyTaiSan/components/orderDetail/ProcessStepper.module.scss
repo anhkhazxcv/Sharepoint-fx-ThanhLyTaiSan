@@ -4,8 +4,7 @@
   background: $mag-surface-card;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-md;
-  box-shadow: 0 8px 20px rgba(98, 77, 40, 0.06);
-  padding: 20px 24px;
+  padding: $space-4 $space-5;
 }
 
 .track {
@@ -25,28 +24,28 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
+  gap: $space-2;
   min-width: 80px;
 }
 
 .stepCircle {
   width: 34px;
   height: 34px;
-  border-radius: 50%;
+  border-radius: $radius-pill;
   border: 2px solid $mag-border-input;
   background: $mag-surface-card;
-  color: #8b7358;
+  color: $text-ink2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-size: $mag-font-meta;
-  font-weight: 700;
+  font-weight: $font-weight-bold;
 }
 
 .stepDone {
-  border-color: #8a6222;
-  background: #8a6222;
-  color: #ffffff;
+  border-color: $primary-color;
+  background: $primary-color;
+  color: $surface-white;
 }
 
 .stepActive {
@@ -58,8 +57,8 @@
 
 .stepLabel {
   font-size: $mag-font-meta;
-  font-weight: 600;
-  color: #6f6457;
+  font-weight: $font-weight-semibold;
+  color: $text-ink2;
   text-align: center;
 }
 
@@ -67,22 +66,22 @@
   flex: 1;
   height: 2px;
   background: $mag-border-default;
-  margin: 0 12px;
+  margin: 0 $space-3;
 }
 
 .stepLineActive {
-  background: #8a6222;
+  background: $primary-color;
 }
 
-@media (max-width: 768px) {
+@include on-mobile {
   .stepperCard {
-    padding: 16px;
+    padding: $space-4;
   }
 
   .track {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: $space-3;
   }
 
   .stepItem {
@@ -92,7 +91,7 @@
   .stepWrap {
     flex-direction: row;
     justify-content: flex-start;
-    gap: 12px;
+    gap: $space-3;
     min-width: 0;
   }
 

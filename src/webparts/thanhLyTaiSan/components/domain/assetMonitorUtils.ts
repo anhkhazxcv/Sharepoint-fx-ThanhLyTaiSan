@@ -1,7 +1,6 @@
 import { DEFAULT_LOW_STOCK_THRESHOLD } from '../constants/configDefaults';
 import type { IDropdownOption } from '@fluentui/react';
-import type { IAssetItem } from '../types';
-import type { TStatusBadgeVariant } from '../common/StatusBadge';
+import type { IAssetItem, IUserTransactionRecord, TStatusBadgeVariant } from '../types';
 
 export type TAssetStockStatus = 'available' | 'lowStock' | 'soldOut';
 export type TAssetMonitorSortColumnKey =
@@ -400,4 +399,34 @@ export function getUniqueAssetFieldValues(records: IAssetMonitorRecord[], key: k
   });
 
   return values.sort((left: string, right: string): number => left.localeCompare(right, 'vi'));
+}
+
+/** Các đơn đã đặt một mã tài sản, mới nhất trước. */
+export function buildRelatedOrders(
+  productCode: string,
+  transactions: IUserTransactionRecord[]
+): IAssetOrderLink[] {
+  const relatedOrders: IAssetOrderLink[] = [];
+
+  transactions.forEach((transaction: IUserTransactionRecord): void => {
+    transaction.items.forEach((item): void => {
+      if (item.productCode !== productCode) {
+        return;
+      }
+
+      relatedOrders.push({
+        orderId: transaction.orderId,
+        orderCode: transaction.orderCode,
+        buyerName: transaction.buyerName,
+        quantity: item.quantity,
+        paymentStatus: transaction.paymentStatus,
+        handoverStatus: transaction.status,
+        purchaseDate: transaction.purchaseDate
+      });
+    });
+  });
+
+  return relatedOrders.sort((left: IAssetOrderLink, right: IAssetOrderLink): number => {
+    return right.purchaseDate.localeCompare(left.purchaseDate);
+  });
 }

@@ -1,5 +1,6 @@
 import * as React from 'react';
-import type { TProcessStep } from './types';
+import { isHandedOver, isPaid } from '../domain/orderWorkflow';
+import type { TProcessStep } from '../types';
 import { AppButton } from '../common';
 import styles from './ActionToolbar.module.scss';
 
@@ -16,8 +17,8 @@ export interface IActionToolbarProps {
 
 export function ActionToolbar(props: IActionToolbarProps): React.ReactElement {
   const isPaymentStep: boolean = props.isAdmin && props.currentStep === 'Thanh toán';
-  const canShowHandoverButton: boolean = props.isAdmin && props.paymentStatus === 'Đã thanh toán';
-  const isHandoverDisabled: boolean = props.handoverStatus === 'Đã bàn giao' || !!props.isProcessing;
+  const canShowHandoverButton: boolean = props.isAdmin && isPaid(props.paymentStatus);
+  const isHandoverDisabled: boolean = isHandedOver(props.handoverStatus) || !!props.isProcessing;
 
   return (
     <div className={styles.toolbar}>

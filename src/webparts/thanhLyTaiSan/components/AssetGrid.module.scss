@@ -1,14 +1,16 @@
+@import '../styles/liquidation-theme';
+
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
-  gap: 16px;
+  gap: $space-4;
   align-items: stretch;
   min-width: 0;
 }
 
-@media (max-width: 640px) {
+@include on-mobile {
   .grid {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: $space-3;
   }
 }

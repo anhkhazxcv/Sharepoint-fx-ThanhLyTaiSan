@@ -12,15 +12,9 @@ import {
   StatusBadge,
   type IDataTableColumn
 } from '../common';
-import { useToast } from '../ToastProvider';
-import {
-  AUDIT_ACTIONS,
-  deleteAuditLogs,
-  getAuditLogs,
-  type IAuditLogFilters,
-  type IAuditLogPage,
-  type IAuditLogRecord
-} from '../services/auditLogService';
+import { AUDIT_ACTIONS } from '../constants/auditActions';
+import { useAuditLogs } from '../hooks/useAuditLogs';
+import type { IAuditLogFilters, IAuditLogRecord } from '../types';
 import { formatDateTime } from '../utils/format';
 import styles from './AdminAuditLogPage.module.scss';
 
@@ -53,94 +47,24 @@ function renderChange(value: number | undefined): React.ReactNode {
 export function AdminAuditLogPage(props: IAdminAuditLogPageProps): React.ReactElement {
   const [filters, setFilters] = React.useState<IAuditLogFilters>(DEFAULT_FILTERS);
   const [searchInput, setSearchInput] = React.useState<string>('');
-  const [records, setRecords] = React.useState<IAuditLogRecord[]>([]);
-  const [nextPageUrl, setNextPageUrl] = React.useState<string | undefined>(undefined);
-  const [isLoading, setIsLoading] = React.useState<boolean>(true);
-  const [errorMessage, setErrorMessage] = React.useState<string>('');
-  const [selectedIds, setSelectedIds] = React.useState<number[]>([]);
   const [isConfirmOpen, setIsConfirmOpen] = React.useState<boolean>(false);
-  const [isDeleting, setIsDeleting] = React.useState<boolean>(false);
-  const { showToast } = useToast();
-  const requestIdRef = React.useRef<number>(0);
-
-  const load = React.useCallback(
-    (pageUrl?: string): void => {
-      requestIdRef.current += 1;
-      const requestId: number = requestIdRef.current;
-      setIsLoading(true);
-      setErrorMessage('');
-      if (!pageUrl) {
-        setSelectedIds([]);
-      }
-
-      getAuditLogs(props.siteUrl, props.spHttpClient, filters, pageUrl)
-        .then((page: IAuditLogPage): void => {
-          // Bộ lọc đã đổi trong lúc chờ: bỏ kết quả cũ.
-          if (requestId !== requestIdRef.current) {
-            return;
-          }
-          setRecords((previous: IAuditLogRecord[]) => (pageUrl ? previous.concat(page.records) : page.records));
-          setNextPageUrl(page.nextPageUrl);
-          setIsLoading(false);
-        })
-        .catch((error: Error): void => {
-          if (requestId !== requestIdRef.current) {
-            return;
-          }
-          // eslint-disable-next-line no-console
-          console.error('Không thể tải nhật ký', error);
-          if (!pageUrl) {
-            setRecords([]);
-            setNextPageUrl(undefined);
-          }
-          setErrorMessage(error.message);
-          setIsLoading(false);
-        });
-    },
-    [filters, props.siteUrl, props.spHttpClient]
-  );
-
-  React.useEffect(() => {
-    load();
-    return (): void => {
-      requestIdRef.current += 1;
-    };
-  }, [load]);
-
-  function toggleSelected(id: number): void {
-    setSelectedIds((previous: number[]) =>
-      previous.indexOf(id) >= 0 ? previous.filter((item: number) => item !== id) : previous.concat(id)
-    );
-  }
-
-  function handleDelete(): void {
-    setIsDeleting(true);
-
-    deleteAuditLogs(props.siteUrl, props.spHttpClient, selectedIds)
-      .then((result: { deleted: number; failed: number }): void => {
-        if (result.failed) {
-          showToast(
-            'Đã xóa ' + String(result.deleted) + ' dòng, ' + String(result.failed) + ' dòng không xóa được.',
-            'error'
-          );
-        } else {
-          showToast('Đã xóa ' + String(result.deleted) + ' dòng log.', 'success');
-        }
-      })
-      .catch((error: Error): void => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể xóa log', error);
-        showToast('Không thể xóa log. Vui lòng thử lại.', 'error');
-      })
-      .then(
-        (): void => {
-          setIsDeleting(false);
-          setIsConfirmOpen(false);
-          load();
-        },
-        (): undefined => undefined
-      );
-  }
+  const {
+    records,
+    nextPageUrl,
+    isLoading,
+    errorMessage,
+    isDeleting,
+    selectedIds,
+    setSelectedIds,
+    toggleSelected,
+    load,
+    deleteSelected
+  } = useAuditLogs({
+    siteUrl: props.siteUrl,
+    spHttpClient: props.spHttpClient,
+    filters,
+    onDeleted: (): void => setIsConfirmOpen(false)
+  });
 
   function searchCode(code: string): void {
     setSearchInput(code);
@@ -233,7 +157,7 @@ export function AdminAuditLogPage(props: IAdminAuditLogPageProps): React.ReactEl
           }
         }}
         secondaryAction={{ label: 'Hủy', onClick: (): void => setIsConfirmOpen(false), disabled: isDeleting }}
-        primaryAction={{ label: 'Xóa', loadingLabel: 'Đang xóa...', onClick: handleDelete, disabled: isDeleting }}
+        primaryAction={{ label: 'Xóa', loadingLabel: 'Đang xóa...', onClick: deleteSelected, disabled: isDeleting }}
       >
         <DialogSection warning>
           Xóa {selectedIds.length} dòng log? Các dòng này sẽ không còn để đối chiếu tồn kho.

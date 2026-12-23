@@ -1,3 +1,4 @@
+import type { ICartLineRecord } from '../types';
 import { SPHttpClient } from '@microsoft/sp-http';
 import {
   deleteListItemById,
@@ -12,13 +13,6 @@ import {
 } from './sharePointListUtils';
 
 import { LST_CHI_TIET_GIO_HANG, LST_GIO_HANG } from '../constants/sharePointLists';
-
-export interface ICartLineRecord {
-  productCode: string;
-  quantity: number;
-  unitPrice: number;
-  lineTotal: number;
-}
 
 function createCartId(userEmail: string): string {
   return 'CART-' + userEmail.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();

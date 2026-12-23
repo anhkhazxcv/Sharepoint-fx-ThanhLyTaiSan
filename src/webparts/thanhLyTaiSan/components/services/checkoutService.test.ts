@@ -3,26 +3,23 @@ jest.mock('./cartService', () => ({ clearCartItems: jest.fn() }));
 jest.mock('./purchaseRuleService', () => ({ assertCanPurchase: jest.fn() }));
 jest.mock('./orderTransactionService', () => ({
   createTransactionItem: jest.fn(),
-  generateUniqueOrderId: jest.fn(),
-  removeIncompleteOrder: jest.fn(),
+  generateUniqueOrderId: jest.fn()
+}));
+jest.mock('./orderDeleteService', () => ({ removeIncompleteOrder: jest.fn() }));
+jest.mock('./stockReservationService', () => ({
   reserveStockForOrder: jest.fn(),
   restoreStockDeductions: jest.fn()
 }));
 
 import type { SPHttpClient } from '@microsoft/sp-http';
-import type { IOrderDetail } from '../orderDetail/types';
-import type { ICartItem } from '../types';
+import type { ICartItem, IOrderDetail } from '../types';
 import { writeAuditLog } from './auditLogService';
 import { clearCartItems } from './cartService';
 import { checkoutItems } from './checkoutService';
 import { assertCanPurchase } from './purchaseRuleService';
-import {
-  createTransactionItem,
-  generateUniqueOrderId,
-  removeIncompleteOrder,
-  reserveStockForOrder,
-  restoreStockDeductions
-} from './orderTransactionService';
+import { removeIncompleteOrder } from './orderDeleteService';
+import { createTransactionItem, generateUniqueOrderId } from './orderTransactionService';
+import { reserveStockForOrder, restoreStockDeductions } from './stockReservationService';
 
 const item: ICartItem = {
   productCode: 'TS01',

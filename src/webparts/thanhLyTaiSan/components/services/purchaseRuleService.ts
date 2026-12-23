@@ -1,7 +1,7 @@
 import type { SPHttpClient } from '@microsoft/sp-http';
-import type { ICartItem } from '../types';
+import type { ICartItem, IUserTransactionRecord } from '../types';
 import { getLatestPurchaseConfig, isUserInBlacklistValue, type IPurchaseConfig } from './configService';
-import { getTransactionsByUser, type IUserTransactionRecord } from './orderTransactionService';
+import { getTransactionsByUser } from './orderTransactionService';
 import { isUserAdmin } from './roleService';
 
 const PURCHASE_RULE_ERROR_NAME: string = 'PurchaseRuleError';

@@ -1,8 +1,7 @@
-import type { IBankTransaction } from '../../services/bankStatementParser';
+import { PAYMENT_STATUS } from '../constants/orderStatus';
+import type { IBankTransaction } from './bankStatementParser';
 import type { IOrderDetail, IOrderItem } from '../types';
 
-export const PAYMENT_PENDING: string = 'Chờ xác nhận';
-export const PAYMENT_PAID: string = 'Đã thanh toán';
 const ORDER_CODE_LENGTH: number = 12;
 
 export type TReconcileGroup = 'matched' | 'mismatch' | 'needsSelection' | 'processed' | 'unrelated';
@@ -125,7 +124,7 @@ function buildOrderEntry(order: IOrderDetail, transactions: IBankTransaction[], 
     candidates: []
   };
 
-  if (order.paymentStatus === PAYMENT_PAID) {
+  if (order.paymentStatus === PAYMENT_STATUS.paid) {
     const isSameRef: boolean = transactions.every((transaction: IBankTransaction): boolean => savedRefs.indexOf(transaction.txnNo) >= 0);
     return {
       ...base,
@@ -134,7 +133,7 @@ function buildOrderEntry(order: IOrderDetail, transactions: IBankTransaction[], 
     };
   }
 
-  if (order.paymentStatus !== PAYMENT_PENDING) {
+  if (order.paymentStatus !== PAYMENT_STATUS.pending) {
     return { ...base, group: 'processed', note: 'Đơn đang ở trạng thái "' + order.paymentStatus + '".' };
   }
 
@@ -286,7 +285,7 @@ export function reconcileTransactions(
   // Đơn có thể gán tay: chờ xác nhận, chưa khớp với giao dịch nào, chuyển vào đúng một tài khoản.
   const assignableOrders: IOrderDetail[] = orders.filter(
     (order: IOrderDetail): boolean =>
-      order.paymentStatus === PAYMENT_PENDING && !matchedOrderIds[order.orderId] && getOrderAccounts(order).length === 1
+      order.paymentStatus === PAYMENT_STATUS.pending && !matchedOrderIds[order.orderId] && getOrderAccounts(order).length === 1
   );
 
   function isAssignableFor(order: IOrderDetail, credit: number): boolean {
@@ -349,7 +348,7 @@ export function reconcileTransactions(
 
   const unpaidWithoutTransfer: IOrderDetail[] = orders.filter(
     (order: IOrderDetail): boolean =>
-      order.paymentStatus === PAYMENT_PENDING &&
+      order.paymentStatus === PAYMENT_STATUS.pending &&
       !matchedOrderIds[order.orderId] &&
       getExpectedAmount(order, options.accountNumber) > 0 &&
       isWithinStatementPeriod(order, from, to)

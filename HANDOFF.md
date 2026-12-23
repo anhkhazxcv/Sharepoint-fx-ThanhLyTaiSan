@@ -4,7 +4,25 @@ Cập nhật: 23/12/2026
 
 Làm việc ở thư mục gốc, nhánh `main`. Người dùng yêu cầu **không tạo worktree**. Đọc `CLAUDE.md` để biết kiến trúc, lệnh, quy ước.
 
-## Mới nhất (23/12/2026): màn Cấu hình
+## Mới nhất (23/12/2026): kiến trúc, menu mobile, xóa đơn hàng loạt
+
+- **Kiến trúc theo `DESIGN_SYSTEM.md`:** component không còn gọi `services/`, đi qua `hooks/`; hàm thuần ở `domain/`; trạng thái đơn gom về `constants/orderStatus.ts` và `domain/orderWorkflow.ts`; các file dài đã tách. ESLint chặn import sai chiều.
+- **Giao diện:** mobile có menu đáy, mục quản trị nằm trong bảng trượt lên; bảng không còn vùng cuộn dọc riêng; tablet thu menu còn icon.
+- **Xóa đơn hàng loạt** ở Quản lý giao dịch: chỉ xóa đơn chưa thanh toán, chạy lần lượt, hoàn tồn, có nhật ký, báo rõ đơn lỗi và tồn chưa hoàn được.
+- Lệnh đọc danh sách tự thử lại khi gặp 429/503. Riêng đọc tồn kho đã có vòng thử lại riêng.
+- Đã thử trên trình duyệt với dữ liệu giả ở 390, 768, 1024, 1366. Đã commit cùng phần giao diện, chưa push. **Chưa chạy trên SharePoint thật, chưa deploy.** Đã đóng gói 1.0.0.18.
+- **Còn lệch với rule:** `updateTransactionStatus`, `updateOrderPaymentStatus` vẫn ghi với `IF-MATCH: *` (đọc lại rồi mới ghi), hai admin thao tác cùng lúc trên một đơn vẫn có thể ghi đè nhau.
+- **Bước tiếp theo:** push → deploy gói 1.0.0.18 → thử xóa một đơn thử nghiệm trên site thật.
+
+## Giao diện theo DESIGN_UI của phvb (23/12/2026)
+
+- Màn Cấu hình bên dưới **đã commit** (`e82b311`, chưa push).
+- **Đã đổi toàn bộ giao diện theo `design-system/DESIGN_UI.md`, đã commit, chưa deploy, chưa chạy trên SharePoint thật.** Chỉ đổi giao diện, không đổi nghiệp vụ.
+- Quyết định: giữ tên `$mag-*`, giá trị trỏ sang token phvb; font Plus Jakarta Sans nạp từ Google Fonts; icon qua `MagIcons.tsx`; `StatusBadge` thêm kiểu `done` cho Đã thanh toán, Đã bàn giao; mốc màn hình 768/1024/1180.
+- 8 file font IBM Plex trong `components/fonts/` không còn dùng, chưa xóa.
+- Người dùng yêu cầu: khi code giao diện luôn đi qua `DESIGN_SYSTEM.md` và `DESIGN_UI.md` trước.
+
+## Màn Cấu hình (23/12/2026)
 
 - Phần Đối soát thanh toán bên dưới **đã commit** (`2ab3c20`, chưa push). Các chỗ ghi "chưa commit" và version 1.0.0.13 bên dưới là cũ; version hiện là 1.0.0.15.
 - **Màn Cấu hình (`#/cau-hinh`) đã xong code, CHƯA commit, chưa chạy trên SharePoint thật.** Mới thử bằng dữ liệu giả.
@@ -70,7 +88,7 @@ Code xong, test qua. **Chưa commit, chưa tăng version (vẫn 1.0.0.13), chưa
 - Admin bị 403 khi đọc `lstDonHang` trên PROD do thiếu quyền list. Chưa biết đã được cấp chưa.
 - Gói 1.0.0.13 chưa deploy.
 - `lstLog` và index chưa tạo trên PROD.
-- Hạn chế đã biết: giữ hàng lúc thử lại khi giỏ nhiều món; `StopSelling` không chặn đơn từ giỏ; import Excel ghi đè `Stock`; 429/503 chưa xử lý ở lệnh đọc.
+- Hạn chế đã biết: giữ hàng lúc thử lại khi giỏ nhiều món; `StopSelling` không chặn đơn từ giỏ; import Excel ghi đè `Stock`.
 
 ## File liên quan
 

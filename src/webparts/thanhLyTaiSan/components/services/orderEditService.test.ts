@@ -2,7 +2,8 @@ jest.mock('./auditLogService', () => ({ createOperationId: () => 'op', writeAudi
 jest.mock('@microsoft/sp-http', () => ({ SPHttpClient: { configurations: { v1: {} } } }));
 
 import type { SPHttpClient } from '@microsoft/sp-http';
-import { editUnpaidOrder, type IEditUnpaidOrderResult, type IOrderLineChange } from './orderEditService';
+import { editUnpaidOrder, type IEditUnpaidOrderResult } from './orderEditService';
+import type { IOrderLineChange } from '../types';
 
 const SITE_URL: string = 'https://contoso.sharepoint.com/sites/assets';
 

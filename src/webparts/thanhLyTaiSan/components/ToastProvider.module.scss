@@ -6,32 +6,33 @@
   }
 
   .Toastify__toast {
-    border-radius: $mag-radius-md;
-    border: 1px solid rgba(122, 85, 40, 0.14);
-    box-shadow: $mag-shadow-card;
-    font-size: $mag-font-meta;
-    font-weight: $mag-weight-semibold;
+    border-radius: $radius-card;
+    border: 1px solid $border-color;
+    box-shadow: $elevation-2;
+    font-family: $font-family-base;
+    font-size: $font-size-base2;
+    font-weight: $font-weight-semibold;
     line-height: 1.5;
     min-height: auto;
-    padding: 14px 16px;
+    padding: $space-3 $space-4;
   }
 
   .Toastify__toast--success {
     background: $mag-status-success-bg;
     color: $mag-status-success-text;
-    border-color: rgba(46, 125, 50, 0.28);
+    border-color: $color-success;
   }
 
   .Toastify__toast--error {
     background: $mag-status-error-bg;
     color: $mag-status-error-text;
-    border-color: rgba(192, 57, 43, 0.28);
+    border-color: $color-error;
   }
 
   .Toastify__toast--info {
     background: $mag-surface-card;
     color: $mag-text-body;
-    border-color: rgba(122, 85, 40, 0.18);
+    border-color: $border-color;
   }
 
   .Toastify__close-button {

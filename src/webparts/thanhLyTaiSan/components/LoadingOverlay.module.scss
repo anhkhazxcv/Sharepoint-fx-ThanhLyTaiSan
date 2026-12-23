@@ -3,12 +3,11 @@
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: $z-modal + 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(45, 34, 19, 0.45);
-  backdrop-filter: blur(2px);
+  background: rgba($bg-content, 0.78);
   cursor: wait;
 }
 
@@ -16,12 +15,12 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 16px;
-  padding: 32px 40px;
-  border-radius: $mag-radius-xl;
-  background: $mag-surface-card;
-  box-shadow: 0 24px 64px rgba(64, 45, 19, 0.22);
+  gap: $space-4;
   min-width: 200px;
+  padding: $space-5 $space-6;
+  border: 1px solid $border-color;
+  border-radius: $radius-card;
+  background: $surface-card;
   text-align: center;
 }
 
@@ -32,8 +31,8 @@
 }
 
 .message {
-  font-size: $mag-font-sm;
-  font-weight: 600;
-  color: #4a3820;
-  line-height: 1.5;
+  font-size: $font-size-body;
+  font-weight: $font-weight-semibold;
+  line-height: $line-height-loose;
+  color: $text-ink;
 }

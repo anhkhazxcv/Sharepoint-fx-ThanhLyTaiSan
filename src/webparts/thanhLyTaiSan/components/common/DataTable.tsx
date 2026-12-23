@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { SortAscendingIcon, SortDescendingIcon, SortNoneIcon } from '../MagIcons';
 import styles from './DataTable.module.scss';
 
 export type TDataTableSortDirection = 'asc' | 'desc';
@@ -43,12 +44,12 @@ function getAriaSortValue(
   return sort.direction === 'asc' ? 'ascending' : 'descending';
 }
 
-function getSortIndicator(sort: IDataTableSortState | undefined, columnKey: string): string {
+function getSortIndicator(sort: IDataTableSortState | undefined, columnKey: string): React.ReactElement {
   if (!sort || sort.columnKey !== columnKey) {
-    return '↕';
+    return <SortNoneIcon size={10} />;
   }
 
-  return sort.direction === 'asc' ? '↑' : '↓';
+  return sort.direction === 'asc' ? <SortAscendingIcon size={10} /> : <SortDescendingIcon size={10} />;
 }
 
 function getAlignClassName(align: TDataTableColumnAlign | undefined): string | undefined {

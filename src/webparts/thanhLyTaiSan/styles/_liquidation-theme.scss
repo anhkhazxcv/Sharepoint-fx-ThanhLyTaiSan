@@ -1,198 +1,202 @@
-// MAG liquidation design tokens — single source for gold/brown theme
+// Lớp ánh xạ của app Thanh lý sang bộ token dùng chung MAG/PHVB.
+// Giá trị gốc nằm ở design-system/_mag-design-tokens.scss: KHÔNG sửa ở đó, KHÔNG thêm hex mới ở trang.
+// Rule: design-system/DESIGN_UI.md. Code mới dùng thẳng token gốc ($primary-color, $space-*, ty-*).
+@import '../../../../design-system/mag-design-tokens';
 
 // Surfaces
-$mag-surface-page: #fbf7ef;
-$mag-surface-card: #fffdfa;
-$mag-surface-card-alt: #fffdf8;
-$mag-surface-muted: #faf7f1;
-$mag-surface-section: #fff8ef;
-$mag-surface-table-head: #f8f4ec;
-$mag-surface-hover: #fcf8f2;
+$mag-surface-page: $bg-content;
+$mag-surface-card: $surface-card;
+$mag-surface-card-alt: $surface-card;
+$mag-surface-muted: $surface-muted;
+$mag-surface-section: $surface-muted;
+$mag-surface-table-head: $table-head-bg;
+$mag-surface-hover: $row-hover-bg;
+$mag-border-table: $table-border;
+$mag-border-input: $input-border;
 
 // Borders
-$mag-border-default: #eadfce;
-$mag-border-input: #d8c9ae;
-$mag-border-ghost: #dccfb9;
-$mag-border-dialog: #ead8bb;
-$mag-border-table: #efe5d6;
+$mag-border-default: $border-color;
+$mag-border-ghost: $border-color;
+$mag-border-dialog: $border-color;
 
 // Text
-$mag-text-title: #6a4a1d;
-$mag-text-accent: #7b571f;
-$mag-text-body: #2b2419;
-$mag-text-muted: #736557;
-$mag-text-label: #7a6a58;
-$mag-text-on-primary: #fffaf3;
-$mag-text-on-sidebar: #fffdf8;
+$mag-text-title: $text-ink;
+$mag-text-accent: $primary-color;
+$mag-text-body: $text-ink;
+$mag-text-muted: $text-ink2;
+$mag-text-label: $text-ink2;
+$mag-text-on-primary: $surface-white;
 
 // Accent / CTA
-$mag-accent-gold: #b78a36;
-$mag-accent-dark: #8b6021;
-$mag-primary-border: #9b722f;
-$mag-gradient-primary: linear-gradient(135deg, #a7772f 0%, #8b6021 100%);
-$mag-gradient-primary-alt: linear-gradient(180deg, #a97928 0%, #7b571f 100%);
-$mag-gradient-sidebar: linear-gradient(180deg, #8a6222 0%, #7b571f 100%);
+$mag-accent-gold: $primary-color;
+$mag-accent-dark: $primary-color;
+$mag-primary-border: $primary-color;
 
 // Status
-$mag-status-success-bg: #e9f5eb;
-$mag-status-success-text: #2e7d32;
-$mag-status-warning-bg: #fff1df;
-$mag-status-warning-text: #d9822b;
-$mag-status-warning-strong: #8b6021;
-$mag-status-neutral-bg: #f0ebe4;
-$mag-status-neutral-text: #82694c;
-$mag-status-error-bg: #fff5f5;
-$mag-status-error-text: #b42318;
+$mag-status-success-bg: $color-success-bg;
+$mag-status-success-text: $color-success;
+$mag-status-warning-bg: $color-warning-bg;
+$mag-status-warning-text: $color-warning;
+$mag-status-warning-strong: $primary-hover;
+$mag-status-neutral-bg: $color-neutral-strong-bg;
+$mag-status-neutral-text: $color-neutral-strong;
+$mag-status-error-bg: $color-error-bg;
+$mag-status-error-text: $color-error;
 
-// Overlay
-$mag-overlay: rgba(63, 44, 20, 0.34);
+$mag-overlay: $color-overlay;
 
-// Radius
-$mag-radius-sm: 8px;
-$mag-radius-md: 12px;
-$mag-radius-btn: 14px;
-$mag-radius-lg: 18px;
-$mag-radius-xl: 20px;
-$mag-radius-dialog: 24px;
-$mag-radius-pill: 999px;
+// Radius: chỉ 3 giá trị
+$mag-radius-sm: $radius-control;
+$mag-radius-md: $radius-card;
+$mag-radius-btn: $radius-control;
+$mag-radius-lg: $radius-card;
+$mag-radius-xl: $radius-card;
+$mag-radius-dialog: $radius-card;
+$mag-radius-pill: $radius-pill;
 
 // Typography
-$mag-font-family-base: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
-$mag-font-family-display: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+$mag-font-family-base: $font-family-base;
 
-$mag-font-title-xl: 28px;
-$mag-font-title-lg: 24px;
-$mag-font-title-md: 20px;
-$mag-font-body: 15px;
-$mag-font-sm: 14px;
-$mag-font-meta: 13px;
-$mag-font-label: 12px;
-$mag-font-display: 36px;
+$mag-font-title-lg: $font-size-2xl;
+$mag-font-title-md: $font-size-lg;
+$mag-font-body: $font-size-body;
+$mag-font-sm: $font-size-body;
+$mag-font-meta: $font-size-base2;
+$mag-font-label: $font-size-base;
 
-$mag-weight-regular: 400;
-$mag-weight-medium: 500;
-$mag-weight-semibold: 600;
-$mag-weight-bold: 700;
+$mag-weight-regular: $font-weight-regular;
+$mag-weight-medium: $font-weight-medium;
+$mag-weight-semibold: $font-weight-semibold;
+$mag-weight-bold: $font-weight-bold;
 
 @mixin magTypographyBase {
-  font-family: $mag-font-family-base;
+  @include ty-body;
   font-feature-settings: 'tnum' 1;
   -webkit-font-smoothing: antialiased;
 }
 
-// Shadows
-$mag-shadow-card: 0 8px 24px rgba(84, 58, 20, 0.12);
-$mag-shadow-dialog: 0 22px 40px rgba(67, 46, 23, 0.18);
-$mag-shadow-primary: 0 12px 24px rgba(139, 96, 33, 0.2);
-$mag-focus-ring: 0 0 0 3px rgba(183, 138, 54, 0.16);
+$mag-focus-ring: 0 0 0 $focus-ring-width $focus-ring-color;
+$mag-input-focus-ring: 0 0 0 3px $color-primary-alpha-08;
+$mag-transition-fast: $transition-fast;
 
-// Transitions
-$mag-transition-fast: 0.18s ease;
+// Trạng thái của app Thanh lý, cùng họ màu với DESIGN_UI §2.4.
+// done = trạng thái kết thúc (Đã thanh toán, Đã bàn giao): nền đặc.
+@mixin magStatusVars {
+  --st-neutral-bg: #ECEAE7;
+  --st-neutral-bd: #C9C4BE;
+  --st-neutral-fg: #4A4540;
+  --st-warning-bg: #FDF3E0;
+  --st-warning-bd: #E8C87A;
+  --st-warning-fg: #8B5A00;
+  --st-success-bg: #EEF8F1;
+  --st-success-bd: #BFE3CC;
+  --st-success-fg: #3D8B5F;
+  --st-done-bg: #2E7D4F;
+  --st-done-bd: #2E7D4F;
+  --st-done-fg: #FFFFFF;
+  --st-danger-bg: #FBE8E8;
+  --st-danger-bd: #E0A8A8;
+  --st-danger-fg: #8B1A1A;
+}
 
-@mixin magPrimaryButton {
-  min-height: 42px;
-  padding: 0 18px;
-  border: 1px solid $mag-primary-border;
-  border-radius: $mag-radius-btn;
-  background: $mag-gradient-primary;
-  color: $mag-text-on-primary;
-  font-size: $mag-font-meta;
-  font-weight: $mag-weight-bold;
+@mixin magButtonBase {
+  @include ty-button;
+  min-height: $btn-min-height;
+  padding: 0 $space-4;
+  border: 1px solid transparent;
+  border-radius: $radius-control;
   cursor: pointer;
-  box-shadow: $mag-shadow-primary;
-  transition: transform $mag-transition-fast, box-shadow $mag-transition-fast;
-
-  &:not(:disabled):hover {
-    transform: translateY(-1px);
-    box-shadow: 0 14px 28px rgba(139, 96, 33, 0.26);
-  }
+  transition: background-color $transition-fast, border-color $transition-fast, color $transition-fast;
 
   &:focus-visible {
-    outline: none;
-    box-shadow: $mag-focus-ring;
+    @include phvb-focus-ring;
   }
 
   &:disabled {
     cursor: not-allowed;
-    opacity: 0.55;
-    transform: none;
-    box-shadow: none;
+    opacity: 0.6;
+  }
+
+  @include on-mobile {
+    min-height: $btn-min-height-touch;
+  }
+}
+
+@mixin magPrimaryButton {
+  @include magButtonBase;
+  background: $primary-color;
+  color: $surface-white;
+
+  &:not(:disabled):hover {
+    background: $primary-hover;
   }
 }
 
 @mixin magGhostButton {
-  min-height: 42px;
-  padding: 0 18px;
-  border: 1px solid $mag-border-ghost;
-  border-radius: $mag-radius-btn;
-  background: $mag-surface-card;
-  color: $mag-text-accent;
-  font-size: $mag-font-meta;
-  font-weight: $mag-weight-bold;
-  cursor: pointer;
-  transition: transform $mag-transition-fast, border-color $mag-transition-fast;
+  @include magButtonBase;
+  border-color: $border-color;
+  background: $surface-white;
+  color: $text-main;
 
   &:not(:disabled):hover {
-    transform: translateY(-1px);
-    border-color: $mag-accent-gold;
-  }
-
-  &:focus-visible {
-    outline: none;
-    box-shadow: $mag-focus-ring;
-  }
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
-    transform: none;
+    background: $bg-folders;
   }
 }
 
 @mixin magDangerButton {
-  min-height: 42px;
-  padding: 0 18px;
-  border: 1px solid #e8b4b4;
-  border-radius: $mag-radius-btn;
-  background: $mag-status-error-bg;
-  color: $mag-status-error-text;
-  font-size: $mag-font-meta;
-  font-weight: $mag-weight-bold;
-  cursor: pointer;
+  @include magButtonBase;
+  border-color: $color-error;
+  background: $surface-white;
+  color: $color-error;
 
-  &:focus-visible {
-    outline: none;
-    box-shadow: $mag-focus-ring;
+  &:not(:disabled):hover {
+    background: $color-error-bg;
+  }
+}
+
+@mixin magInput {
+  @include ty-input;
+  height: $input-height;
+  box-sizing: border-box;
+  padding: $space-2 $space-3;
+  border: 1.5px solid $mag-border-input;
+  border-radius: $radius-control;
+  background: $surface-white;
+  color: $text-ink;
+  outline: none;
+  transition: border-color $transition-fast, box-shadow $transition-fast;
+
+  &::placeholder {
+    color: $text-muted;
   }
 
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.55;
+  &:focus {
+    border-color: $primary-color;
+    box-shadow: $mag-input-focus-ring;
   }
 }
 
 @mixin magPageCard {
-  border: 1px solid $mag-border-default;
-  border-radius: $mag-radius-md;
-  background: $mag-surface-muted;
+  border: 1px solid $border-color;
+  border-radius: $radius-card;
+  background: $surface-card;
 }
 
 @mixin magDialogOverlay {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: $z-overlay;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: $mag-overlay;
-  backdrop-filter: blur(4px);
+  padding: $space-5;
+  background: $color-overlay;
 }
 
 @mixin magShimmer {
-  background: linear-gradient(90deg, #f2eadc 0%, #fffaf3 50%, #f2eadc 100%);
+  background: linear-gradient(90deg, $surface-muted 0%, $surface-white 50%, $surface-muted 100%);
   background-size: 200% 100%;
-  animation: magSkeletonPulse 1.4s ease-in-out infinite;
+  animation: magSkeletonPulse 1.2s ease-in-out infinite;
 }
 
 @keyframes magSkeletonPulse {

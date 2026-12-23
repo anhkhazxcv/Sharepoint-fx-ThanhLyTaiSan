@@ -97,6 +97,35 @@ export function buildOrFilter(fieldName: string, values: string[]): string {
     .join(' or ');
 }
 
+async function sendWithRetry(
+  send: () => Promise<SPHttpClientResponse>,
+  retryStatuses: number[]
+): Promise<SPHttpClientResponse> {
+  let response: SPHttpClientResponse = await send();
+
+  for (
+    let attempt: number = 0;
+    attempt < MAX_THROTTLE_RETRIES && retryStatuses.indexOf(response.status) >= 0;
+    attempt += 1
+  ) {
+    const retryAfterSeconds: number = Number(response.headers.get('Retry-After')) || 3;
+    await new Promise<void>((resolve: () => void) => {
+      window.setTimeout(resolve, Math.min(retryAfterSeconds, 30) * 1000);
+    });
+    response = await send();
+  }
+
+  return response;
+}
+
+/** Đọc dữ liệu, tự thử lại khi SharePoint quá tải (429) hoặc tạm ngưng (503). */
+export function getWithRetry(spHttpClient: SPHttpClient, requestUrl: string, accept: string): Promise<SPHttpClientResponse> {
+  return sendWithRetry(
+    () => spHttpClient.get(requestUrl, SPHttpClient.configurations.v1, { headers: { Accept: accept } }),
+    [429, 503]
+  );
+}
+
 export async function postListItem(
   siteUrl: string,
   spHttpClient: SPHttpClient,
@@ -119,16 +148,8 @@ export async function postListItem(
       body: JSON.stringify(payload)
     }
   );
-  let response: SPHttpClientResponse = await send();
-
   // 429: SharePoint từ chối vì quá tải, chắc chắn chưa ghi nên gửi lại an toàn.
-  for (let attempt: number = 0; attempt < MAX_THROTTLE_RETRIES && response.status === 429; attempt += 1) {
-    const retryAfterSeconds: number = Number(response.headers.get('Retry-After')) || 3;
-    await new Promise<void>((resolve: () => void) => {
-      window.setTimeout(resolve, Math.min(retryAfterSeconds, 30) * 1000);
-    });
-    response = await send();
-  }
+  const response: SPHttpClientResponse = await sendWithRetry(send, [429]);
 
   if (!response.ok) {
     const errorText: string = await response.text();
@@ -151,14 +172,10 @@ export async function getListItemByFilter(
     selectFields.join(',') +
     '&$filter=' +
     encodeURIComponent(filterQuery);
-  const response: SPHttpClientResponse = await spHttpClient.get(
+  const response: SPHttpClientResponse = await getWithRetry(
+    spHttpClient,
     requestUrl,
-    SPHttpClient.configurations.v1,
-    {
-      headers: {
-        Accept: 'application/json;odata.metadata=none'
-      }
-    }
+    'application/json;odata.metadata=none'
   );
 
   if (!response.ok) {
@@ -270,14 +287,10 @@ export async function getListItems(
   let nextRequestUrl: string | undefined = baseRequestUrl;
 
   while (nextRequestUrl) {
-    const response: SPHttpClientResponse = await spHttpClient.get(
+    const response: SPHttpClientResponse = await getWithRetry(
+      spHttpClient,
       nextRequestUrl,
-      SPHttpClient.configurations.v1,
-      {
-        headers: {
-          Accept: 'application/json;odata.metadata=' + (includeEtag ? 'minimal' : 'none')
-        }
-      }
+      'application/json;odata.metadata=' + (includeEtag ? 'minimal' : 'none')
     );
 
     if (!response.ok) {

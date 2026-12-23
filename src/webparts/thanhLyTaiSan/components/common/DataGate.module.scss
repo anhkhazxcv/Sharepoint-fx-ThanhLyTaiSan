@@ -5,9 +5,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: $space-3;
   min-height: 320px;
-  padding: 24px;
+  padding: $space-5;
   color: $mag-text-muted;
   font-size: $mag-font-sm;
 }
@@ -17,12 +17,12 @@
   height: 32px;
   border: 3px solid $mag-border-default;
   border-top-color: $mag-accent-gold;
-  border-radius: 50%;
+  border-radius: $radius-pill;
   animation: dataGateSpin 0.8s linear infinite;
 }
 
 .error {
-  padding: 24px 24px 0;
+  padding: $space-5 $space-5 0;
 }
 
 .bannerContent {
@@ -30,7 +30,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: $space-3;
 }
 
 @keyframes dataGateSpin {

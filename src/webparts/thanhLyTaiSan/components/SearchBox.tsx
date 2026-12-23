@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { FiSearch } from 'react-icons/fi';
+import { SearchIcon } from './MagIcons';
 import styles from './SearchBox.module.scss';
 
 export interface ISearchBoxProps {
@@ -15,7 +15,7 @@ export function SearchBox(props: ISearchBoxProps): React.ReactElement {
   return (
     <label className={styles.searchBox}>
       <span className={styles.icon} aria-hidden="true">
-        <FiSearch />
+        <SearchIcon />
       </span>
       <input
         className={styles.input}

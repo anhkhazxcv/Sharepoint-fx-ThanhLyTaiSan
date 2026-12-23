@@ -1,4 +1,4 @@
-import type { IBankTransaction } from '../../services/bankStatementParser';
+import type { IBankTransaction } from './bankStatementParser';
 import type { IOrderDetail, IOrderItem, TProcessStep } from '../types';
 import { findOrderCodesInDetails, reconcileTransactions, type IReconcileEntry } from './paymentReconciliationUtils';
 

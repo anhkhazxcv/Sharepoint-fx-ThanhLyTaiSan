@@ -1,0 +1,475 @@
+// ============================================================================
+// MAG / PHVB SHARED DESIGN TOKENS — v1.4 (2026-12-23)
+// Nguồn: Sharepoint-fx-PhatHanhVanBan/src/webparts/phvbMag/components
+//   _PhvbMag.typography.scss + _PhvbMag.colors.scss + _PhvbMag.design-tokens.scss
+// Copy NGUYÊN file này sang dự án khác. KHÔNG sửa giá trị tại chỗ —
+// mọi thay đổi phải sửa ở PHVB trước rồi copy lại (xem DESIGN_UI.md §10).
+// Breakpoint mirror TS: PHVB_VIEWPORT_BREAKPOINTS (hooks/usePhvbViewport.ts).
+// ============================================================================
+
+// ---------------------------------------------------------------- TYPOGRAPHY
+// Typography system extracted from phvb-final.html
+// Font: Plus Jakarta Sans (weights 300–800)
+
+$font-family-base: 'Plus Jakarta Sans', sans-serif;
+
+// Font sizes (px) — preserve exact HTML scale
+$font-size-2xs: 9px;
+$font-size-xs: 9.5px;
+$font-size-sm: 10px;
+$font-size-sm2: 10.5px;
+$font-size-md: 11px;
+$font-size-md2: 11.5px;
+$font-size-base: 12px;
+$font-size-base2: 12.5px;
+$font-size-body: 13px;
+$font-size-lg: 14px;
+$font-size-lg2: 14.5px;
+$font-size-xl: 15px;
+$font-size-2xl: 16px;
+$font-size-3xl: 18px;
+$font-size-stat: 26px;
+
+// Font weights
+$font-weight-light: 300;
+$font-weight-regular: 400;
+$font-weight-medium: 500;
+$font-weight-semibold: 600;
+$font-weight-bold: 700;
+$font-weight-extrabold: 800;
+
+// Line heights
+$line-height-body: 1.55;
+$line-height-tight: 1;
+$line-height-snug: 1.25;
+$line-height-compact: 1.3;
+$line-height-normal: 1.35;
+$line-height-relaxed: 1.45;
+$line-height-loose: 1.5;
+
+// Letter spacing
+$letter-spacing-tight: -0.5px;
+$letter-spacing-label: 0.07em;
+$letter-spacing-label-wide: 0.08em;
+$letter-spacing-group: 0.09em;
+
+// Semantic text colors (from --ink tokens)
+$text-ink: #1C1510;
+$text-ink2: #6B5A4A;
+$text-ink3: #B0998A;
+
+@mixin ty-body {
+  font-family: $font-family-base;
+  font-size: $font-size-body;
+  font-weight: $font-weight-regular;
+  line-height: $line-height-body;
+}
+
+@mixin ty-section-title {
+  font-size: $font-size-lg;
+  font-weight: $font-weight-extrabold;
+  line-height: $line-height-tight;
+}
+
+@mixin ty-page-eyebrow {
+  font-size: $font-size-md2;
+  font-weight: $font-weight-semibold;
+  color: $text-ink3;
+}
+
+@mixin ty-label-upper {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-extrabold;
+  text-transform: uppercase;
+  letter-spacing: $letter-spacing-label;
+  color: $text-ink3;
+}
+
+@mixin ty-label-upper-wide {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-extrabold;
+  text-transform: uppercase;
+  letter-spacing: $letter-spacing-label-wide;
+  color: $text-ink3;
+}
+
+@mixin ty-form-label {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-extrabold;
+  text-transform: uppercase;
+  letter-spacing: $letter-spacing-label;
+  color: $text-ink2;
+}
+
+@mixin ty-input {
+  font-family: $font-family-base;
+  font-size: $font-size-base2;
+  font-weight: $font-weight-regular;
+  line-height: $line-height-body;
+}
+
+@mixin ty-button {
+  font-family: $font-family-base;
+  font-size: $font-size-base;
+  font-weight: $font-weight-bold;
+  line-height: $line-height-tight;
+}
+
+@mixin ty-badge {
+  font-size: $font-size-sm;
+  font-weight: $font-weight-bold;
+}
+
+@mixin ty-table-head {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-extrabold;
+  text-transform: uppercase;
+  letter-spacing: $letter-spacing-label;
+  color: $text-ink3;
+}
+
+@mixin ty-table-cell {
+  font-size: $font-size-base2;
+  font-weight: $font-weight-regular;
+}
+
+@mixin ty-modal-title {
+  font-size: $font-size-lg2;
+  font-weight: $font-weight-extrabold;
+}
+
+@mixin ty-detail-title {
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-extrabold;
+  line-height: $line-height-compact;
+}
+
+@mixin ty-stat-value {
+  font-size: $font-size-stat;
+  font-weight: $font-weight-extrabold;
+  line-height: $line-height-tight;
+}
+
+@mixin ty-stat-label {
+  font-size: $font-size-xs;
+  font-weight: $font-weight-extrabold;
+  text-transform: uppercase;
+  letter-spacing: $letter-spacing-label;
+  color: $text-ink3;
+}
+
+@mixin ty-inbox-title {
+  font-size: $font-size-base2;
+  font-weight: $font-weight-bold;
+  line-height: $line-height-normal;
+}
+
+@mixin ty-inbox-sub {
+  font-size: $font-size-md2;
+  font-weight: $font-weight-regular;
+  color: $text-ink3;
+}
+
+@mixin ty-chip {
+  font-size: $font-size-md;
+  font-weight: $font-weight-bold;
+}
+
+// CSS custom properties for runtime reuse (scoped to web part root)
+@mixin phvb-typography-vars {
+  --phvb-font-family: #{$font-family-base};
+  --phvb-font-size-body: #{$font-size-body};
+  --phvb-line-height-body: #{$line-height-body};
+  --phvb-font-size-2xs: #{$font-size-2xs};
+  --phvb-font-size-xs: #{$font-size-xs};
+  --phvb-font-size-sm: #{$font-size-sm};
+  --phvb-font-size-sm2: #{$font-size-sm2};
+  --phvb-font-size-md: #{$font-size-md};
+  --phvb-font-size-md2: #{$font-size-md2};
+  --phvb-font-size-base: #{$font-size-base};
+  --phvb-font-size-base2: #{$font-size-base2};
+  --phvb-font-size-lg: #{$font-size-lg};
+  --phvb-font-size-lg2: #{$font-size-lg2};
+  --phvb-font-size-2xl: #{$font-size-2xl};
+  --phvb-font-size-stat: #{$font-size-stat};
+  --phvb-font-weight-regular: #{$font-weight-regular};
+  --phvb-font-weight-medium: #{$font-weight-medium};
+  --phvb-font-weight-semibold: #{$font-weight-semibold};
+  --phvb-font-weight-bold: #{$font-weight-bold};
+  --phvb-font-weight-extrabold: #{$font-weight-extrabold};
+  --phvb-letter-spacing-label: #{$letter-spacing-label};
+  --phvb-letter-spacing-label-wide: #{$letter-spacing-label-wide};
+  --phvb-letter-spacing-group: #{$letter-spacing-group};
+  --phvb-text-ink: #{$text-ink};
+  --phvb-text-ink2: #{$text-ink2};
+  --phvb-text-ink3: #{$text-ink3};
+}
+
+// ---------------------------------------------------------------- COLORS
+// Locked PHVB warm-cream & golden-bronze palette — do not change without explicit rebrand approval.
+
+// Brand
+$primary-color: #7B4C2C;
+$primary-hover: #5C3D2E;
+$primary-light: #F5EBE0;
+$folder-accent: #FFD700;
+$sidebar-help-bg: #B08558;
+
+// Surfaces
+$bg-sidebar: #FFFFFF;
+$bg-folders: #FAF6F0;
+$bg-content: #FCF9F5;
+$surface-white: #FFFFFF;
+
+// Text
+$text-main: #2C2520;
+$text-muted: #8C827A;
+
+// Borders & shadows
+$border-color: #EFECE6;
+$shadow-sm: 0 2px 8px rgba(123, 76, 44, 0.03);
+$shadow-md: 0 8px 24px rgba(123, 76, 44, 0.05);
+$shadow-lg: 0 16px 40px rgba(123, 76, 44, 0.08);
+
+// Semantic
+$color-success: #2E7D32;
+$color-success-bg: #E2ECE5;
+$color-warning: #EF6C00;
+$color-warning-bg: #FFF3E0;
+$color-error: #D32F2F;
+$color-error-bg: #FBEAEA;
+$color-info: #6B4AA8;
+$color-info-bg: #F3EEFC;
+$color-neutral-strong: #7A6A57;
+$color-neutral-strong-bg: #EDE6DA;
+$color-overlay: rgba(44, 37, 32, 0.45);
+$color-overlay-strong: rgba(44, 37, 32, 0.5);
+$color-primary-alpha-05: rgba(123, 76, 44, 0.05);
+$color-primary-alpha-08: rgba(123, 76, 44, 0.08);
+$color-primary-alpha-10: rgba(123, 76, 44, 0.1);
+$color-primary-alpha-15: rgba(123, 76, 44, 0.15);
+$color-primary-alpha-35: rgba(123, 76, 44, 0.35);
+$color-primary-alpha-45: rgba(123, 76, 44, 0.45);
+
+// Submit gradient
+$gradient-submit: linear-gradient(135deg, #A06A43 0%, #8B5A39 100%);
+$gradient-submit-hover: linear-gradient(135deg, #8B5A39 0%, #764A2C 100%);
+
+// Document-type badges
+$badge-tc-bg: #F6EFE9;
+$badge-tc-text: #8C5B38;
+$badge-qc-bg: #EFEAE3;
+$badge-qc-text: #6C5A49;
+$badge-qd-bg: #ECE7DF;
+$badge-qd-text: #70675D;
+$badge-cs-bg: #E2DDD5;
+$badge-cs-text: #4F473E;
+$badge-hd-bg: #EAE6DE;
+$badge-hd-text: #5A544A;
+
+// Layout (shell)
+$sidebar-width-expanded: 280px;
+$sidebar-width-collapsed: 68px;
+
+@mixin phvb-color-vars {
+  --phvb-primary: #{$primary-color};
+  --phvb-primary-hover: #{$primary-hover};
+  --phvb-primary-light: #{$primary-light};
+  --phvb-folder-accent: #{$folder-accent};
+  --phvb-bg-content: #{$bg-content};
+  --phvb-bg-folders: #{$bg-folders};
+  --phvb-bg-sidebar: #{$bg-sidebar};
+  --phvb-text-main: #{$text-main};
+  --phvb-text-muted: #{$text-muted};
+  --phvb-border-color: #{$border-color};
+  --phvb-color-success: #{$color-success};
+  --phvb-color-error: #{$color-error};
+
+  --st-ban-nhap-bg: #ECEAE7;
+  --st-ban-nhap-bd: #C9C4BE;
+  --st-ban-nhap-fg: #4A4540;
+  --st-dang-gop-y-bg: #E8EFF8;
+  --st-dang-gop-y-bd: #A8C0E0;
+  --st-dang-gop-y-fg: #1A4B8B;
+  --st-dang-tham-dinh-bg: #F0EAF8;
+  --st-dang-tham-dinh-bd: #C4A8E0;
+  --st-dang-tham-dinh-fg: #5B2A8B;
+  --st-dang-phe-duyet-bg: #FDEBDD;
+  --st-dang-phe-duyet-bd: #F2B98A;
+  --st-dang-phe-duyet-fg: #B4540A;
+  --st-cho-cap-so-bg: #FDF3E0;
+  --st-cho-cap-so-bd: #E8C87A;
+  --st-cho-cap-so-fg: #8B5A00;
+  --st-da-cap-so-bg: #F5D98C;
+  --st-da-cap-so-bd: #D9B24A;
+  --st-da-cap-so-fg: #6B4400;
+  --st-cho-ban-hanh-bg: #EEF8F1;
+  --st-cho-ban-hanh-bd: #BFE3CC;
+  --st-cho-ban-hanh-fg: #3D8B5F;
+  --st-ban-hanh-bg: #2E7D4F;
+  --st-ban-hanh-bd: #2E7D4F;
+  --st-ban-hanh-fg: #FFFFFF;
+  --st-tc-tham-dinh-bg: #FBE8E8;
+  --st-tc-tham-dinh-bd: #E0A8A8;
+  --st-tc-tham-dinh-fg: #8B1A1A;
+  --st-tc-phe-duyet-bg: #FBE8E8;
+  --st-tc-phe-duyet-bd: #E0A8A8;
+  --st-tc-phe-duyet-fg: #8B1A1A;
+}
+
+// ---------------------------------------------------------------- DESIGN TOKENS
+// Enterprise UI design tokens — spacing, radius, surfaces, motion, z-index
+
+// Breakpoints — nguồn sự thật là hooks/usePhvbViewport.ts (PHVB_VIEWPORT_BREAKPOINTS).
+// Giữ hai bên đồng bộ bằng tay: SCSS không đọc được TS constant.
+$bp-mobile: 768px;   // ranh giới desktop-chrome ↔ mobile-chrome
+$bp-tablet: 1024px;
+$bp-narrow: 1180px;  // = LIBRARY_NARROW_BREAKPOINT_PX (library preview pane)
+
+@mixin on-mobile {
+  @media (max-width: $bp-mobile) {
+    @content;
+  }
+}
+
+@mixin on-tablet-down {
+  @media (max-width: $bp-tablet) {
+    @content;
+  }
+}
+
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 24px;
+$space-6: 32px;
+
+$content-pane-padding-top: 28px;
+$content-pane-padding-x: 30px;
+$content-pane-padding-bottom: 36px;
+
+$radius-control: 4px;
+$radius-card: 8px;
+$radius-pill: 100px;
+
+$surface-card: #FFFFFF;
+$surface-muted: #FAF6F0;
+$border-subtle: #EFECE6;
+$input-border: #E8E2D9;
+$table-head-bg: #FAFAF8;
+$table-border: #F0EBE4;
+$row-hover-bg: #FFFCF8;
+$shadow-card: 0 2px 8px rgba(123, 76, 44, 0.03);
+
+$focus-ring-color: rgba(123, 76, 44, 0.35);
+$focus-ring-width: 2px;
+
+// Z-index scale
+$z-dropdown: 100;
+$z-sticky: 200;
+$z-overlay: 600;
+$z-modal: 1300;
+
+// Motion
+$transition-fast: 0.15s ease;
+$transition-base: 0.18s ease;
+$transition-slow: 0.2s ease;
+
+// Elevation aliases (map to color shadows)
+$elevation-1: 0 2px 8px rgba(123, 76, 44, 0.03);
+$elevation-2: 0 8px 24px rgba(123, 76, 44, 0.05);
+$elevation-3: 0 16px 40px rgba(123, 76, 44, 0.08);
+
+// Component sizing
+$input-height: 42px;
+$table-row-height: 48px;
+$btn-min-height: 36px;
+
+// Icon sizing (DESIGN_UI §6)
+$icon-size-sm: 14px;
+$icon-size-md: 18px;
+$icon-size-lg: 22px;
+
+// Chữ nút header bo tròn (DESIGN_UI §7.1)
+$font-size-btn-header: 13.5px;
+
+// Trang kiểu fit (DESIGN_UI §4.1): thấp hơn mức này thì vùng nội dung cuộn thay vì cắt.
+$fit-page-min-height: 560px;
+$fit-body-min-height: 440px;
+
+// Mobile chrome sizing — app-shell 3 tầng (app bar / body scroll / bottom nav)
+$btn-min-height-touch: 44px;   // ngưỡng touch target tối thiểu
+$mobile-appbar-height: 52px;
+$mobile-bottomnav-height: 58px;
+$mobile-gutter: 12px;
+
+// Document spine signature
+$document-spine-width: 3px;
+
+// Shared dialog chrome (FolderPicker source of truth)
+$dialog-header-gradient: linear-gradient(135deg, #A06A43 0%, #8B5A39 100%);
+
+@mixin phvb-focus-ring {
+  outline: none;
+  box-shadow: 0 0 0 $focus-ring-width $focus-ring-color;
+}
+
+@mixin phvb-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 0 0 auto;
+  padding: 16px 22px;
+  background-color: $primary-color;
+  color: #FFFFFF;
+
+  h3,
+  h4 {
+    margin: 0;
+    color: #FFFFFF;
+    text-align: left;
+    @include ty-modal-title;
+  }
+}
+
+@mixin phvb-dialog-header-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border: none;
+  background: transparent;
+  color: #FFFFFF;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+  border-radius: $radius-control;
+  transition: background-color $transition-fast;
+
+  &:hover:not(:disabled) {
+    background-color: rgba(255, 255, 255, 0.16);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    @include phvb-focus-ring;
+  }
+}
+
+@mixin phvb-document-spine {
+  border-left: $document-spine-width solid $primary-color;
+}
+
+@mixin phvb-reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    transition: none !important;
+    animation: none !important;
+    transform: none !important;
+  }
+}

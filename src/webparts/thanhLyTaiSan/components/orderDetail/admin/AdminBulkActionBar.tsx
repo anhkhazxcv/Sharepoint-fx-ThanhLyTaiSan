@@ -10,6 +10,7 @@ export interface IAdminBulkActionBarProps {
   onSelectAll: () => void;
   onConfirmPayment: () => void;
   onConfirmHandover: () => void;
+  onDelete: () => void;
 }
 
 export function AdminBulkActionBar(props: IAdminBulkActionBarProps): React.ReactElement {
@@ -29,7 +30,7 @@ export function AdminBulkActionBar(props: IAdminBulkActionBarProps): React.React
       <div className={styles.bulkActionMeta}>
         {props.selectedCount
           ? 'Đã chọn ' + String(props.selectedCount) + ' đơn hàng'
-          : 'Chọn nhiều đơn để xác nhận nhanh hơn'}
+          : 'Chọn nhiều đơn để xác nhận hoặc xóa cùng lúc'}
       </div>
 
       <div className={styles.bulkActionButtons}>
@@ -38,6 +39,9 @@ export function AdminBulkActionBar(props: IAdminBulkActionBarProps): React.React
         </AppButton>
         <AppButton variant="secondary" disabled={!props.selectedCount || !!props.isProcessing} onClick={props.onConfirmHandover}>
           Xác nhận bàn giao
+        </AppButton>
+        <AppButton variant="danger" disabled={!props.selectedCount || !!props.isProcessing} onClick={props.onDelete}>
+          Xóa đơn
         </AppButton>
       </div>
     </div>

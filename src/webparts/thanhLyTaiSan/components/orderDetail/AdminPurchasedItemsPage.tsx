@@ -11,10 +11,10 @@ import {
   type IDataTableColumn,
   type IDataTableSortState
 } from '../common';
-import { useToast } from '../ToastProvider';
-import { exportPurchasedItemsToExcel } from '../services/transactionExportService';
+import { useExcelExport } from '../hooks/useExcelExport';
+import { usePagination } from '../hooks/usePagination';
 import { formatCurrency, formatDate } from '../utils/format';
-import type { IOrderDetail } from './types';
+import type { IOrderDetail } from '../types';
 import {
   buildPurchasedItemRows,
   filterPurchasedItemRows,
@@ -24,7 +24,7 @@ import {
   type IPurchasedItemSort,
   type IPurchasedItemSummary,
   type TPurchasedItemSortKey
-} from './utils/purchasedItemUtils';
+} from '../domain/purchasedItemUtils';
 import styles from './AdminPurchasedItemsPage.module.scss';
 
 export interface IAdminPurchasedItemsPageProps {
@@ -51,16 +51,13 @@ function getDistinctValues(rows: IPurchasedItemRow[], pick: (row: IPurchasedItem
 }
 
 export function AdminPurchasedItemsPage(props: IAdminPurchasedItemsPageProps): React.ReactElement {
-  const { showToast } = useToast();
+  const { isExporting, exportPurchasedItems } = useExcelExport();
   const [search, setSearch] = React.useState<string>('');
   const [paymentStatus, setPaymentStatus] = React.useState<string>('');
   const [handoverStatus, setHandoverStatus] = React.useState<string>('');
   const [fromDateInput, setFromDateInput] = React.useState<string>('');
   const [toDateInput, setToDateInput] = React.useState<string>('');
   const [sort, setSort] = React.useState<IPurchasedItemSort>(DEFAULT_SORT);
-  const [currentPage, setCurrentPage] = React.useState<number>(1);
-  const [pageSize, setPageSize] = React.useState<number>(PAGE_SIZE_OPTIONS[0]);
-  const [isExporting, setIsExporting] = React.useState<boolean>(false);
 
   const allRows: IPurchasedItemRow[] = React.useMemo(() => buildPurchasedItemRows(props.orders), [props.orders]);
   const paymentStatuses: string[] = React.useMemo(
@@ -92,21 +89,14 @@ export function AdminPurchasedItemsPage(props: IAdminPurchasedItemsPageProps): R
   }, [allRows, fromDate, handoverStatus, isRangeInvalid, paymentStatus, search, sort, toDate]);
 
   const summary: IPurchasedItemSummary = React.useMemo(() => summarizePurchasedItems(visibleRows), [visibleRows]);
-  const totalPages: number = Math.max(Math.ceil(visibleRows.length / pageSize), 1);
-  const pageRows: IPurchasedItemRow[] = React.useMemo(() => {
-    const startIndex: number = (currentPage - 1) * pageSize;
-    return visibleRows.slice(startIndex, startIndex + pageSize);
-  }, [currentPage, pageSize, visibleRows]);
-
-  React.useEffect(() => {
-    setCurrentPage(1);
-  }, [search, paymentStatus, handoverStatus, fromDateInput, toDateInput, sort]);
-
-  React.useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
+  const { pageItems, paginationProps } = usePagination<IPurchasedItemRow>(visibleRows, PAGE_SIZE_OPTIONS, [
+    search,
+    paymentStatus,
+    handoverStatus,
+    fromDateInput,
+    toDateInput,
+    sort
+  ]);
 
   const hasFilter: boolean = !!search || !!paymentStatus || !!handoverStatus || !!fromDateInput || !!toDateInput;
 
@@ -123,20 +113,7 @@ export function AdminPurchasedItemsPage(props: IAdminPurchasedItemsPageProps): R
       return;
     }
 
-    setIsExporting(true);
-    exportPurchasedItemsToExcel(visibleRows)
-      .then((count: number): void => {
-        showToast('Đã xuất ' + String(count) + ' dòng sản phẩm đã mua.', 'success');
-      })
-      .catch((error: Error): void => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể xuất sản phẩm đã mua', error);
-        showToast('Xuất Excel thất bại. Vui lòng thử lại.', 'error');
-      })
-      .then(
-        (): void => setIsExporting(false),
-        (): undefined => undefined
-      );
+    exportPurchasedItems(visibleRows).then((): undefined => undefined, (): undefined => undefined);
   }
 
   const columns: IDataTableColumn<IPurchasedItemRow>[] = [
@@ -316,7 +293,7 @@ export function AdminPurchasedItemsPage(props: IAdminPurchasedItemsPageProps): R
       {visibleRows.length ? (
         <>
           <DataTable<IPurchasedItemRow>
-            items={pageRows}
+            items={pageItems}
             columns={columns}
             getRowKey={(row: IPurchasedItemRow) => row.key}
             sort={sort}
@@ -326,18 +303,7 @@ export function AdminPurchasedItemsPage(props: IAdminPurchasedItemsPageProps): R
             tableClassName={styles.table}
             ariaLabel="Danh sách sản phẩm đã mua"
           />
-          <PaginationBar
-            totalItems={visibleRows.length}
-            currentPage={currentPage}
-            pageSize={pageSize}
-            pageSizeOptions={PAGE_SIZE_OPTIONS}
-            onPageSizeChange={(size: number): void => {
-              setPageSize(size);
-              setCurrentPage(1);
-            }}
-            onPreviousPage={(): void => setCurrentPage(Math.max(currentPage - 1, 1))}
-            onNextPage={(): void => setCurrentPage(Math.min(currentPage + 1, totalPages))}
-          />
+          <PaginationBar {...paginationProps} />
         </>
       ) : (
         <EmptyState

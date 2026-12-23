@@ -1,4 +1,4 @@
-import type { IOrderDetail } from '../orderDetail/types';
+import type { IOrderDetail } from '../types';
 import { getPublicImageUrl, sendOrderEmail } from './emailService';
 
 const WEBHOOK_URL: string = 'https://example.com/webhook';

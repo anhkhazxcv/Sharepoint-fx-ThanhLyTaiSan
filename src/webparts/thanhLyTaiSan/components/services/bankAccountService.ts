@@ -1,8 +1,9 @@
+import { isPaid } from '../domain/orderWorkflow';
+import type { IAssetItem, IBankAccount, IUserTransactionLineRecord, IUserTransactionRecord } from '../types';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { LST_THONG_TIN_NGAN_HANG } from '../constants/sharePointLists';
-import type { IAssetItem } from '../types';
 import { createOperationId, writeAuditLog } from './auditLogService';
-import { getAllTransactions, type IUserTransactionLineRecord, type IUserTransactionRecord } from './orderTransactionService';
+import { getAllTransactions } from './orderTransactionService';
 import {
   createConflictError,
   deleteListItemById,
@@ -15,14 +16,6 @@ import {
   type TSharePointItem
 } from './sharePointListUtils';
 
-const PAID_STATUS: string = 'Đã thanh toán';
-
-export interface IBankAccount {
-  id: number;
-  etag: string;
-  legalEntity: string;
-  accountNumber: string;
-}
 
 export interface IBankAccountOptions {
   siteUrl: string;
@@ -69,7 +62,7 @@ export function countUnpaidOrders(
 
   return transactions.filter(
     (transaction: IUserTransactionRecord): boolean =>
-      transaction.paymentStatus !== PAID_STATUS &&
+      !isPaid(transaction.paymentStatus) &&
       transaction.items.some(
         (line: IUserTransactionLineRecord) =>
           (line.legalEntity || entityByCode[line.productCode] || '') === legalEntity

@@ -2,12 +2,12 @@
 @import '../../styles/fluent-mag-controls';
 
 .page {
-  padding: 24px;
+  padding: $space-5;
 }
 
 .loadingState,
 .errorState {
-  padding: 24px;
+  padding: $space-5;
   color: $mag-text-muted;
 }
 
@@ -19,10 +19,10 @@
   display: inline-flex;
   align-items: center;
   min-height: 34px;
-  padding: 0 12px;
-  border-radius: $mag-radius-pill;
+  padding: 0 $space-3;
+  border-radius: $radius-pill;
   background: $mag-surface-section;
-  border: 1px solid #efdfc5;
+  border: 1px solid $border-color;
   font-size: $mag-font-meta;
   font-weight: $mag-weight-bold;
   color: $mag-text-accent;
@@ -31,28 +31,28 @@
 .headerActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: $space-2;
 }
 
 .kpiGrid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 18px;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: $space-3;
+  margin-bottom: $space-4;
 }
 
 .filterPanel,
 .advancedFilters {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
+  gap: $space-3;
+  margin-bottom: $space-3;
 }
 
 .filterField {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: $space-2;
   font-size: $mag-font-meta;
   color: $mag-text-body;
 }
@@ -62,18 +62,15 @@
 }
 
 .filterLabel {
-  font-size: $mag-font-label;
-  font-weight: $mag-weight-semibold;
-  color: $mag-text-label;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  @include ty-form-label;
 }
 
 .input {
-  height: 42px;
-  padding: 0 14px;
-  border: 1px solid $mag-border-input;
-  border-radius: $mag-radius-md;
+  @include ty-input;
+  height: $input-height;
+  padding: 0 $space-3;
+  border: 1.5px solid $mag-border-input;
+  border-radius: $radius-control;
   background: $mag-surface-card;
   color: $mag-text-body;
 }
@@ -98,7 +95,7 @@
   border-radius: $mag-radius-sm;
   background: $mag-surface-muted;
   color: $mag-text-muted;
-  font-size: 11px;
+  font-size: $font-size-md;
 }
 
 .codeCell {
@@ -136,7 +133,7 @@
 }
 
 .multiSelectSummary {
-  font-size: 11px;
+  font-size: $font-size-md;
   color: $mag-text-muted;
   white-space: nowrap;
   overflow: hidden;
@@ -152,7 +149,7 @@
 }
 
 .mobileCard {
-  padding: 14px;
+  padding: $space-3;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-md;
   background: $mag-surface-card;
@@ -162,8 +159,8 @@
 .mobileRow {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
+  gap: $space-3;
+  margin-top: $space-2;
 }
 
 .mobileHeader {
@@ -173,12 +170,12 @@
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 24;
+  z-index: $z-overlay;
   border: 0;
   background: $mag-overlay;
 }
 
-@media (max-width: 1100px) {
+@media (max-width: $bp-narrow) {
   .kpiGrid,
   .filterPanel,
   .advancedFilters {
@@ -186,17 +183,17 @@
   }
 }
 
-@media (max-width: 900px) {
+@include on-tablet-down {
   .mobileList {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: $space-3;
   }
 }
 
-@media (max-width: 640px) {
+@include on-mobile {
   .page {
-    padding: 16px;
+    padding: $space-4;
   }
 
   .kpiGrid,

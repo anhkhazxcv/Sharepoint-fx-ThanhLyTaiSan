@@ -1,13 +1,15 @@
+@import '../../styles/liquidation-theme';
+
 .toolbar {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: $space-2;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: $space-4;
 }
 
-@media (max-width: 768px) {
+@include on-mobile {
   .toolbar {
-    gap: 8px;
+    gap: $space-2;
   }
 }

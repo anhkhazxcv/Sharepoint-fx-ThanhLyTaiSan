@@ -2,25 +2,21 @@
 
 .wrapper {
   width: 100%;
-  border-radius: $mag-radius-btn;
-  border: 1px solid #e2d9c8;
   overflow: hidden;
-  background: #ffffff;
-  box-shadow: 0 2px 12px rgba(90, 60, 20, 0.07);
+  border: 1px solid $border-color;
+  border-radius: $radius-card;
+  background: $surface-card;
 }
 
 .tableHeader {
-  padding: 18px 24px 14px;
-  background: linear-gradient(135deg, #6a4a1d 0%, #8b5e2a 100%);
-  border-bottom: 2px solid #c4913a;
+  padding: $space-4 $space-5;
+  border-bottom: 1px solid $border-color;
 }
 
 .tableTitle {
+  @include ty-section-title;
   margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 0.02em;
+  color: $text-ink;
 }
 
 .tableScroll {
@@ -35,14 +31,10 @@
 }
 
 .table th {
-  padding: 14px 18px;
-  background: #faf6ef;
-  color: $mag-text-title;
-  font-size: $mag-font-label;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  border-bottom: 2px solid #e2d9c8;
+  @include ty-table-head;
+  padding: $space-3 $space-4;
+  background: $mag-surface-table-head;
+  border-bottom: 1px solid $mag-border-table;
   text-align: left;
   white-space: nowrap;
 
@@ -52,8 +44,8 @@
 }
 
 .table td {
-  padding: 18px 18px;
-  border-bottom: 1px solid #ede8df;
+  padding: $space-4 $space-4;
+  border-bottom: 1px solid $border-color;
   vertical-align: top;
 }
 
@@ -62,7 +54,7 @@
 }
 
 .table tbody tr:hover td {
-  background: #fdf9f4;
+  background: $surface-muted;
 }
 
 /* Column widths */
@@ -79,7 +71,7 @@
 /* Asset cell */
 .assetCell {
   display: flex;
-  gap: 12px;
+  gap: $space-3;
   align-items: flex-start;
 }
 
@@ -87,10 +79,10 @@
   flex-shrink: 0;
   width: 60px;
   height: 60px;
-  border-radius: 9px;
+  border-radius: $radius-card;
   overflow: hidden;
-  border: 1px solid #ddd5c5;
-  background: #f5f0e8;
+  border: 1px solid $border-color;
+  background: $surface-muted;
 }
 
 .thumbnail {
@@ -107,35 +99,35 @@
 
 .assetName {
   font-size: $mag-font-sm;
-  font-weight: 700;
-  color: #1e1108;
-  margin-bottom: 4px;
+  font-weight: $font-weight-bold;
+  color: $text-ink;
+  margin-bottom: $space-1;
   line-height: 1.3;
   word-break: break-word;
 }
 
 .assetMeta {
   font-size: $mag-font-label;
-  color: #7a6a55;
+  color: $text-ink2;
   line-height: 1.6;
 }
 
 .assetQty {
-  margin-top: 6px;
+  margin-top: $space-2;
   display: inline-block;
-  padding: 2px 8px;
+  padding: 2px $space-2;
   border-radius: $mag-radius-md;
-  background: #f0e8d8;
-  color: #7b4b14;
+  background: $primary-light;
+  color: $primary-color;
   font-size: $mag-font-label;
-  font-weight: 700;
+  font-weight: $font-weight-bold;
 }
 
 /* Legal entity cell */
 .legalCell {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: $space-2;
 }
 
 .bankLogo {
@@ -143,47 +135,46 @@
   width: auto;
   max-width: 72px;
   object-fit: contain;
-  border-radius: 4px;
-  border: 1px solid #e2ddd5;
-  background: #fff;
-  padding: 2px 4px;
+  border-radius: $radius-control;
+  border: 1px solid $border-color;
+  background: $surface-card;
+  padding: 2px $space-1;
 }
 
 .bankName {
   font-size: $mag-font-meta;
-  font-weight: 600;
-  color: #4a3410;
+  font-weight: $font-weight-semibold;
+  color: $text-ink;
 }
 
 .accountRow {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: $space-2;
 }
 
 .accountLabel {
-  font-size: 11px;
-  color: #9e8c72;
+  font-size: $font-size-md;
+  color: $text-ink2;
   white-space: nowrap;
 }
 
 .accountValue {
   font-size: $mag-font-meta;
-  color: #2d1f0a;
+  color: $text-ink;
   word-break: break-word;
 }
 
 .accountNumber {
   font-size: $mag-font-sm;
   color: $mag-text-accent;
-  font-family: 'Courier New', Courier, monospace;
   letter-spacing: 0.05em;
   word-break: break-all;
 }
 
 .notConfigured {
   font-size: $mag-font-label;
-  color: #a89478;
+  color: $text-ink2;
   font-style: italic;
 }
 
@@ -191,30 +182,29 @@
 .adminError {
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  padding: 10px 12px;
+  gap: $space-1;
+  padding: $space-2 $space-3;
   background: $mag-status-error-bg;
-  border: 1px solid #fca5a5;
-  border-left: 4px solid #ef4444;
-  border-radius: $mag-radius-sm;
+  border: 1px solid $color-error;
+    border-radius: $mag-radius-sm;
 }
 
 .adminErrorIcon {
   width: 20px;
   height: 20px;
-  color: #b91c1c;
+  color: $color-error;
   flex-shrink: 0;
 }
 
 .adminErrorTitle {
   font-size: $mag-font-label;
-  font-weight: 700;
-  color: #b91c1c;
+  font-weight: $font-weight-bold;
+  color: $color-error;
 }
 
 .adminErrorMsg {
-  font-size: 11px;
-  color: #7f1d1d;
+  font-size: $font-size-md;
+  color: $color-error;
   line-height: 1.5;
 }
 
@@ -223,30 +213,30 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: $space-2;
   width: 220px;
-  padding: 32px 8px;
+  padding: $space-6 $space-2;
   background: $mag-status-error-bg;
-  border: 2px dashed #fca5a5;
-  border-radius: 10px;
+  border: 2px dashed $color-error;
+  border-radius: $radius-card;
 }
 
 .qrAdminErrorIcon {
   width: 26px;
   height: 26px;
-  color: #b91c1c;
+  color: $color-error;
 }
 
 .qrAdminErrorMsg {
-  font-size: 11px;
-  font-weight: 700;
-  color: #b91c1c;
+  font-size: $font-size-md;
+  font-weight: $font-weight-bold;
+  color: $color-error;
   text-align: center;
 }
 
 .qrAdminErrorSub {
-  font-size: 10px;
-  color: #7f1d1d;
+  font-size: $font-size-sm;
+  color: $color-error;
   text-align: center;
   line-height: 1.4;
 }
@@ -255,32 +245,28 @@
 .paymentCell {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: $space-2;
 }
 
 .paymentAmount {
-  font-size: 18px;
-  font-weight: 800;
-  color: #7b2d00;
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-extrabold;
+  color: $primary-color;
   letter-spacing: -0.01em;
 }
 
 .transferLabel {
-  font-size: 11px;
-  color: #9e8c72;
-  margin-top: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  @include ty-label-upper;
+  margin-top: $space-1;
 }
 
 .transferContent {
   font-size: $mag-font-label;
-  font-weight: 600;
-  color: #2d4a1e;
-  background: #edf6e5;
-  padding: 5px 9px;
-  border-radius: 6px;
-  border-left: 3px solid #4caf50;
+  font-weight: $font-weight-semibold;
+  color: $color-success;
+  background: $color-success-bg;
+  padding: $space-1 $space-2;
+  border-radius: $radius-control;
   word-break: break-word;
   line-height: 1.5;
 }
@@ -290,7 +276,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: $space-2;
 }
 
 .qrImage {
@@ -300,36 +286,36 @@
   max-width: 100%;
   height: 220px;
   object-fit: contain;
-  border: 1px solid #ddd5c5;
-  border-radius: 10px;
-  background: #fff;
-  padding: 6px;
+  border: 1px solid $border-color;
+  border-radius: $radius-card;
+  background: $surface-card;
+  padding: $space-2;
 }
 
 .qrPlaceholder {
   width: 220px;
   height: 220px;
-  border: 2px dashed #ddd5c5;
-  border-radius: 10px;
+  border: 2px dashed $border-color;
+  border-radius: $radius-card;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  color: #b0a090;
-  background: #faf7f3;
+  font-size: $font-size-md;
+  color: $text-ink2;
+  background: $surface-muted;
 }
 
 .vietqrBadge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 8px 3px 5px;
-  background: #e6f7ee;
-  border: 1px solid #b2dfc4;
-  border-radius: 8px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #007a3d;
+  gap: $space-1;
+  padding: $space-1 $space-2 $space-1 $space-1;
+  background: $color-success-bg;
+  border: 1px solid $color-success;
+  border-radius: $radius-card;
+  font-size: $font-size-md;
+  font-weight: $font-weight-bold;
+  color: $color-success;
   letter-spacing: 0.02em;
 }
 
@@ -343,8 +329,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 14px;
+  gap: $space-2;
+  padding: $space-2 $space-3;
   border-radius: $mag-radius-md;
   background: $mag-status-success-bg;
   color: $mag-status-success-text;
@@ -356,14 +342,14 @@
 .mobileGroups {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: $space-4;
 }
 
 .mobileGroup {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px;
+  gap: $space-3;
+  padding: $space-4;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-btn;
   background: $mag-surface-card;
@@ -378,77 +364,76 @@
 .mobileItem {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding-bottom: 12px;
+  gap: $space-2;
+  padding-bottom: $space-3;
   border-bottom: 1px solid $mag-border-table;
 }
 
 .mobileTotal {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: $space-3;
   color: $mag-text-accent;
   font-weight: $mag-weight-bold;
 }
 
 /* Group total row */
 .groupTotalRow td {
-  background: #f3ead8;
-  border-top: 2px solid #c4913a;
-  border-bottom: 2px solid #c4913a;
+  background: $primary-light;
+  border-top: 1px solid $border-color;
+  border-bottom: 1px solid $border-color;
 }
 
 .groupTotalLabel {
   font-size: $mag-font-meta;
-  color: #5a3a10;
-  padding: 10px 18px;
+  color: $text-ink;
+  padding: $space-2 $space-4;
   vertical-align: middle;
 }
 
 .groupTransferContent {
   display: inline-block;
-  margin-left: 10px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: #edf6e5;
-  border-left: 3px solid #4caf50;
+  margin-left: $space-2;
+  padding: 2px $space-2;
+  border-radius: $radius-control;
+  background: $color-success-bg;
   font-size: $mag-font-label;
-  font-weight: 600;
-  color: #2d4a1e;
+  font-weight: $font-weight-semibold;
+  color: $color-success;
 }
 
 .groupTotalAmount {
-  font-size: 17px;
-  font-weight: 800;
-  color: #7b2d00;
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-extrabold;
+  color: $primary-color;
   letter-spacing: -0.01em;
-  padding: 10px 18px;
+  padding: $space-2 $space-4;
   vertical-align: middle;
 }
 
 /* Empty state */
 .emptyState {
   min-height: 200px;
-  border: 2px dashed #ddd5c5;
+  border: 2px dashed $border-color;
   border-radius: $mag-radius-btn;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  color: #8a7a65;
-  background: #faf7f3;
-  padding: 40px 24px;
+  gap: $space-2;
+  color: $text-ink2;
+  background: $surface-muted;
+  padding: $space-6 $space-5;
 }
 
 .emptyIcon {
   width: 40px;
   height: 40px;
-  color: #8a7a65;
+  color: $text-ink2;
 }
 
 /* Responsive */
-@media (max-width: 960px) {
+@include on-tablet-down {
   .table {
     min-width: 700px;
   }
@@ -459,17 +444,13 @@
   }
 }
 
-@media (max-width: 640px) {
+@include on-mobile {
   .tableHeader {
-    padding: 14px 16px 12px;
-  }
-
-  .tableTitle {
-    font-size: 15px;
+    padding: $space-3 $space-4 $space-3;
   }
 
   .table th,
   .table td {
-    padding: 12px 14px;
+    padding: $space-3 $space-3;
   }
 }

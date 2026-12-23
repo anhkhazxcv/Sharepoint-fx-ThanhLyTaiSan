@@ -3,13 +3,12 @@
 .card {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-  padding: 20px 22px;
+  gap: $space-4;
+  padding: $space-4 $space-5;
   background: $mag-surface-card;
   border: 1px solid $mag-border-default;
   border-radius: $mag-radius-md;
-  box-shadow: 0 8px 20px rgba(98, 77, 40, 0.06);
-  margin-bottom: 20px;
+  margin-bottom: $space-4;
 }
 
 .item {
@@ -18,28 +17,28 @@
 
 .label {
   display: block;
-  margin-bottom: 8px;
-  color: #8b7358;
+  margin-bottom: $space-2;
+  color: $text-ink2;
   font-size: $mag-font-meta;
-  font-weight: 600;
+  font-weight: $font-weight-semibold;
 }
 
 .value,
 .valueAccent {
   display: block;
   color: $mag-text-body;
-  font-size: 18px;
-  font-weight: 700;
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-bold;
 }
 
 .valueAccent {
   color: $mag-text-accent;
 }
 
-@media (max-width: 768px) {
+@include on-mobile {
   .card {
     grid-template-columns: 1fr;
-    padding: 16px;
-    gap: 14px;
+    padding: $space-4;
+    gap: $space-3;
   }
 }

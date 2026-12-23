@@ -1,3 +1,4 @@
+import { CONFIG_KEYS, type TConfigKey } from '../constants/configKeys';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { DEFAULT_LOW_STOCK_THRESHOLD, DEFAULT_MAX_ORDER } from '../constants/configDefaults';
 import { LST_CONFIG } from '../constants/sharePointLists';
@@ -13,15 +14,6 @@ import {
   type TSharePointItem
 } from './sharePointListUtils';
 
-export const CONFIG_KEYS = {
-  startOrder: 'StartOrder',
-  stopSelling: 'StopSelling',
-  maxOrder: 'MaxOrder',
-  blacklist: 'BlackListUser',
-  lowStockThreshold: 'LowStockThreshold'
-} as const;
-
-export type TConfigKey = typeof CONFIG_KEYS[keyof typeof CONFIG_KEYS];
 
 const CONFIG_CACHE_TTL_MS: number = 60000;
 

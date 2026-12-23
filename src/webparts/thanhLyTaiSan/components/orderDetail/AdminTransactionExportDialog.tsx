@@ -1,9 +1,8 @@
 import * as React from 'react';
 import { ConfirmDialog, DialogSection } from '../common';
-import { exportTransactionsToExcel } from '../services/transactionExportService';
-import { buildTransactionExportRows, filterOrdersByDateRange } from './utils/transactionExportUtils';
-import { useToast } from '../ToastProvider';
-import type { IOrderDetail } from './types';
+import { buildTransactionExportRows, filterOrdersByDateRange } from '../domain/transactionExportUtils';
+import { useExcelExport } from '../hooks/useExcelExport';
+import type { IOrderDetail } from '../types';
 import styles from './AdminTransactionExportDialog.module.scss';
 
 export interface IAdminTransactionExportDialogProps {
@@ -22,16 +21,14 @@ function parseDateInputValue(value: string): Date | undefined {
 }
 
 export function AdminTransactionExportDialog(props: IAdminTransactionExportDialogProps): React.ReactElement {
-  const { showToast } = useToast();
+  const { isExporting, exportTransactions } = useExcelExport();
   const [fromDateInput, setFromDateInput] = React.useState<string>('');
   const [toDateInput, setToDateInput] = React.useState<string>('');
-  const [isExporting, setIsExporting] = React.useState<boolean>(false);
 
   React.useEffect(() => {
     if (!props.isOpen) {
       setFromDateInput('');
       setToDateInput('');
-      setIsExporting(false);
     }
   }, [props.isOpen]);
 
@@ -54,17 +51,8 @@ export function AdminTransactionExportDialog(props: IAdminTransactionExportDialo
       return;
     }
 
-    setIsExporting(true);
-
-    try {
-      const exportedCount: number = await exportTransactionsToExcel(props.orders, fromDate, toDate);
-      showToast('Đã xuất ' + String(exportedCount) + ' dòng giao dịch.', 'success');
+    if (await exportTransactions(props.orders, fromDate, toDate)) {
       props.onClose();
-    } catch (error: unknown) {
-      const message: string = error instanceof Error ? error.message : 'Xuất giao dịch thất bại.';
-      showToast(message, 'error');
-    } finally {
-      setIsExporting(false);
     }
   }
 

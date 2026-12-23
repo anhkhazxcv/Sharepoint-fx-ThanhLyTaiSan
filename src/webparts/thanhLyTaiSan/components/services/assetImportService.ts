@@ -1,3 +1,4 @@
+import type { IAssetImportResult } from '../types';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { LST_SAN_PHAM } from '../constants/sharePointLists';
 import { getListItems, getStringValue, type TSharePointItem } from './sharePointListUtils';
@@ -10,14 +11,6 @@ import {
 } from './assetImportUtils';
 import { createOperationId, writeAuditLog, type IAuditLogEntry } from './auditLogService';
 import { executeImportBatches } from './sharePointBatchUtils';
-
-export interface IAssetImportResult {
-  inserted: number;
-  updated: number;
-  failed: number;
-  errors: string[];
-  totalRows: number;
-}
 
 export interface IAssetImportOptions {
   siteUrl: string;

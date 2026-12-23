@@ -44,7 +44,7 @@ export function ToastProvider(props: IToastProviderProps): React.ReactElement {
         className={styles.toastContainer}
         toastClassName={styles.toastBody}
         position="top-right"
-        autoClose={4000}
+        autoClose={3000}
         limit={4}
         hideProgressBar
         closeOnClick

@@ -1,35 +1,31 @@
 @import '../../styles/liquidation-theme';
 
 .card {
+  @include phvb-document-spine;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 18px;
-  border-radius: $mag-radius-md;
-  border: 1px solid $mag-border-default;
-  background: $mag-surface-card;
-  box-shadow: $mag-shadow-card;
+  gap: $space-2;
   min-width: 0;
+  padding: $space-4;
+  border-top: 1px solid $border-subtle;
+  border-right: 1px solid $border-subtle;
+  border-bottom: 1px solid $border-subtle;
+  border-radius: $radius-card;
+  background: $surface-card;
 }
 
 .label {
-  font-size: $mag-font-label;
-  font-weight: $mag-weight-bold;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: $mag-text-label;
+  @include ty-stat-label;
 }
 
 .value {
+  @include ty-stat-value;
   overflow-wrap: anywhere;
-  font-size: $mag-font-title-lg;
-  font-weight: $mag-weight-bold;
-  line-height: 1.2;
-  color: $mag-text-title;
+  color: $text-ink;
 }
 
 .meta {
-  font-size: $mag-font-meta;
-  line-height: 1.5;
-  color: $mag-text-muted;
+  font-size: $font-size-md2;
+  line-height: $line-height-loose;
+  color: $text-ink2;
 }

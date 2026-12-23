@@ -1,5 +1,4 @@
-import type { ICartLineRecord } from '../services/cartService';
-import type { IAssetItem, ICartItem } from '../types';
+import type { IAssetItem, ICartItem, ICartLineRecord } from '../types';
 
 export function mapCartRecordsToItems(assets: IAssetItem[], cartRecords: ICartLineRecord[]): ICartItem[] {
   return cartRecords

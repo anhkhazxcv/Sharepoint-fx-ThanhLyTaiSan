@@ -3,40 +3,37 @@
 .dateRangeRow {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin-bottom: 14px;
+  gap: $space-3;
+  margin-bottom: $space-3;
 }
 
 .dateField {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: $space-2;
 }
 
 .dateLabel {
-  font-size: $mag-font-label;
-  font-weight: $mag-weight-bold;
-  color: $mag-text-label;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  @include ty-form-label;
 }
 
 .dateInput {
-  height: 42px;
-  padding: 0 14px;
-  border: 1px solid $mag-border-input;
-  border-radius: $mag-radius-md;
+  @include ty-input;
+  height: $input-height;
+  padding: 0 $space-3;
+  border: 1.5px solid $mag-border-input;
+  border-radius: $radius-control;
   background: $mag-surface-card;
   color: $mag-text-body;
   outline: none;
 
   &:focus {
     border-color: $mag-accent-gold;
-    box-shadow: $mag-focus-ring;
+    box-shadow: $mag-input-focus-ring;
   }
 }
 
-@media (max-width: 480px) {
+@include on-mobile {
   .dateRangeRow {
     grid-template-columns: 1fr;
   }

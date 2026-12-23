@@ -293,6 +293,35 @@ module.exports = {
         '@microsoft/spfx/pair-react-dom-render-unmount': 1
       }
     },
+    // Ranh giới giữa các lớp (design-system/DESIGN_SYSTEM.md): component -> hook -> service -> domain.
+    {
+      files: ['src/webparts/thanhLyTaiSan/components/*.tsx', 'src/webparts/thanhLyTaiSan/components/common/**/*.tsx', 'src/webparts/thanhLyTaiSan/components/orderDetail/**/*.tsx', 'src/webparts/thanhLyTaiSan/components/workspace/**/*.tsx'],
+      excludedFiles: ['*.test.ts', '*.test.tsx'],
+      rules: {
+        'no-restricted-imports': [2, { patterns: [{ group: ['**/services/*'], message: 'Component không gọi service trực tiếp, hãy dùng hook.' }] }]
+      }
+    },
+    {
+      files: ['src/webparts/thanhLyTaiSan/components/services/**/*.ts'],
+      excludedFiles: ['*.test.ts', '*.test.tsx'],
+      rules: {
+        'no-restricted-imports': [2, { patterns: [{ group: ['**/hooks/*', '**/common', '**/common/*', '**/orderDetail/**', '**/workspace/*', '**/ToastProvider'], message: 'Service không phụ thuộc vào giao diện.' }] }]
+      }
+    },
+    {
+      files: ['src/webparts/thanhLyTaiSan/components/domain/**/*.ts', 'src/webparts/thanhLyTaiSan/components/utils/**/*.ts', 'src/webparts/thanhLyTaiSan/components/constants/**/*.ts'],
+      excludedFiles: ['*.test.ts', '*.test.tsx'],
+      rules: {
+        'no-restricted-imports': [2, { patterns: [{ group: ['**/services/*', '**/hooks/*', '**/common', '**/common/*', '**/orderDetail/**', '**/workspace/*', '**/ToastProvider'], message: 'Domain chỉ chứa hàm thuần.' }] }]
+      }
+    },
+    {
+      files: ['src/webparts/thanhLyTaiSan/components/hooks/**/*.ts'],
+      excludedFiles: ['*.test.ts', '*.test.tsx'],
+      rules: {
+        'no-restricted-imports': [2, { patterns: [{ group: ['**/common', '**/common/*', '**/orderDetail/**'], message: 'Hook không phụ thuộc vào component.' }] }]
+      }
+    },
     {
       // For unit tests, we can be a little bit less strict.  The settings below revise the
       // defaults specified in the extended configurations, as well as above.

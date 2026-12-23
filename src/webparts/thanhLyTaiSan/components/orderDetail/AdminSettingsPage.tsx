@@ -1,25 +1,12 @@
 import * as React from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { AppButton, ConfirmDialog, DataGate, PageHeader, StatusBadge } from '../common';
-import { DEFAULT_LOW_STOCK_THRESHOLD, DEFAULT_MAX_ORDER } from '../constants/configDefaults';
-import {
-  CONFIG_KEYS,
-  findConfigRecord,
-  loadConfigRecords,
-  parseBlacklistEmails,
-  parseBooleanConfigValue,
-  parseIntegerConfigValue,
-  saveConfigValue,
-  type IConfigRecord,
-  type TConfigKey
-} from '../services/configService';
-import { isConflictError } from '../services/sharePointListUtils';
-import { useToast } from '../ToastProvider';
+import { CONFIG_KEYS } from '../constants/configKeys';
+import { useConfigSettings } from '../hooks/useConfigSettings';
 import type { IAssetItem } from '../types';
 import { BankAccountSettings } from './BankAccountSettings';
+import { CloseIcon } from '../MagIcons';
 import styles from './AdminSettingsPage.module.scss';
-
-const EMAIL_PATTERN: RegExp = /^[^\s@;,|<>"']+@[^\s@;,|<>"']+\.[^\s@;,|<>"']+$/;
 
 export interface IAdminSettingsPageProps {
   siteUrl: string;
@@ -31,188 +18,42 @@ export interface IAdminSettingsPageProps {
   onBankAccountsChanged: () => void;
 }
 
-interface IConfigChange {
-  key: TConfigKey;
-  value: string;
-}
-
-interface IToggleRequest extends IConfigChange {
-  title: string;
-  message: string;
-}
-
-function isIntegerInRange(value: string, minValue: number): boolean {
-  return /^\d{1,4}$/.test(value.trim()) && Number(value) >= minValue;
-}
-
 export function AdminSettingsPage(props: IAdminSettingsPageProps): React.ReactElement {
   const { siteUrl, spHttpClient } = props;
-  const { showToast } = useToast();
-  const [records, setRecords] = React.useState<IConfigRecord[] | undefined>(undefined);
-  const [isLoading, setIsLoading] = React.useState<boolean>(true);
-  const [loadError, setLoadError] = React.useState<string>('');
-  const [isSaving, setIsSaving] = React.useState<boolean>(false);
-  const [toggleRequest, setToggleRequest] = React.useState<IToggleRequest | undefined>(undefined);
-  // undefined: chưa sửa, hiển thị giá trị đang lưu.
-  const [maxOrderDraft, setMaxOrderDraft] = React.useState<string | undefined>(undefined);
-  const [lowStockDraft, setLowStockDraft] = React.useState<string | undefined>(undefined);
-  const [blacklistDraft, setBlacklistDraft] = React.useState<string[] | undefined>(undefined);
-  const [emailInput, setEmailInput] = React.useState<string>('');
-  const [emailError, setEmailError] = React.useState<string>('');
-  const isMountedRef = React.useRef<boolean>(true);
-
-  const load = React.useCallback((): Promise<void> => {
-    setIsLoading(true);
-    setLoadError('');
-
-    return loadConfigRecords(siteUrl, spHttpClient).then(
-      (nextRecords: IConfigRecord[]): void => {
-        if (isMountedRef.current) {
-          setRecords(nextRecords);
-          setIsLoading(false);
-        }
-      },
-      (error: Error): void => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể tải cấu hình', error);
-        if (isMountedRef.current) {
-          setLoadError('Không tải được cấu hình.');
-          setIsLoading(false);
-        }
-      }
-    );
-  }, [siteUrl, spHttpClient]);
-
-  const reload = (): void => {
-    load().then((): undefined => undefined, (): undefined => undefined);
-  };
-
-  React.useEffect(() => {
-    isMountedRef.current = true;
-    load().then((): undefined => undefined, (): undefined => undefined);
-    return (): void => {
-      isMountedRef.current = false;
-    };
-  }, [load]);
-
-  function getValue(key: TConfigKey): string | undefined {
-    const record: IConfigRecord | undefined = findConfigRecord(records || [], key);
-    return record ? record.value : undefined;
-  }
-
-  const isStarted: boolean = parseBooleanConfigValue(getValue(CONFIG_KEYS.startOrder), false);
-  const isStopSelling: boolean = parseBooleanConfigValue(getValue(CONFIG_KEYS.stopSelling), false);
-  const savedMaxOrder: string = String(parseIntegerConfigValue(getValue(CONFIG_KEYS.maxOrder), 1, DEFAULT_MAX_ORDER));
-  const savedLowStock: string = String(
-    parseIntegerConfigValue(getValue(CONFIG_KEYS.lowStockThreshold), 0, DEFAULT_LOW_STOCK_THRESHOLD)
-  );
-  const savedBlacklist: string[] = parseBlacklistEmails(getValue(CONFIG_KEYS.blacklist));
-  const maxOrder: string = maxOrderDraft === undefined ? savedMaxOrder : maxOrderDraft;
-  const lowStock: string = lowStockDraft === undefined ? savedLowStock : lowStockDraft;
-  const blacklist: string[] = blacklistDraft || savedBlacklist;
-  const isMaxOrderValid: boolean = isIntegerInRange(maxOrder, 1);
-  const isLowStockValid: boolean = isIntegerInRange(lowStock, 0);
-  const limitChanges: IConfigChange[] = [
-    { key: CONFIG_KEYS.maxOrder, value: maxOrder.trim(), saved: savedMaxOrder },
-    { key: CONFIG_KEYS.lowStockThreshold, value: lowStock.trim(), saved: savedLowStock }
-  ].filter((change) => change.value !== change.saved);
-  const isBusy: boolean = isSaving || isLoading || !!loadError;
-
-  async function saveChanges(changes: IConfigChange[]): Promise<boolean> {
-    let isSaved: boolean = false;
-    setIsSaving(true);
-
-    try {
-      for (let index: number = 0; index < changes.length; index += 1) {
-        const change: IConfigChange = changes[index];
-        await saveConfigValue(
-          siteUrl,
-          spHttpClient,
-          change.key,
-          change.value,
-          findConfigRecord(records || [], change.key)
-        );
-      }
-      isSaved = true;
-      showToast('Đã lưu cấu hình.', 'success');
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error('Không thể lưu cấu hình', error);
-      showToast(
-        isConflictError(error)
-          ? 'Cấu hình vừa được người khác thay đổi. Đã tải lại, vui lòng kiểm tra rồi sửa lại.'
-          : 'Không lưu được cấu hình. Vui lòng kiểm tra quyền sửa list lstConfig rồi thử lại.',
-        'error'
-      );
-      // Xung đột: bỏ bản nháp để admin thấy đúng giá trị mới nhất.
-      if (isConflictError(error) && isMountedRef.current) {
-        setMaxOrderDraft(undefined);
-        setLowStockDraft(undefined);
-        setBlacklistDraft(undefined);
-      }
-    }
-
-    if (isMountedRef.current) {
-      await load();
-    }
-    if (isMountedRef.current) {
-      setIsSaving(false);
-    }
-    // Lưu nhiều mục có thể thành công một phần nên luôn làm mới cấu hình của app.
-    props.onConfigChanged();
-    return isSaved;
-  }
-
-  function handleConfirmToggle(request: IToggleRequest): void {
-    saveChanges([request]).then(
-      (isSaved: boolean): void => {
-        if (isMountedRef.current) {
-          setToggleRequest(undefined);
-        }
-        if (isSaved && request.key === CONFIG_KEYS.startOrder) {
-          props.onSessionChanged(request.value === 'true');
-        }
-      },
-      (): undefined => undefined
-    );
-  }
-
-  function handleSaveLimits(): void {
-    saveChanges(limitChanges).then(
-      (isSaved: boolean): void => {
-        if (isSaved && isMountedRef.current) {
-          setMaxOrderDraft(undefined);
-          setLowStockDraft(undefined);
-        }
-      },
-      (): undefined => undefined
-    );
-  }
-
-  function handleAddEmails(): void {
-    const emails: string[] = parseBlacklistEmails(emailInput);
-    const invalid: string[] = emails.filter((email: string) => !EMAIL_PATTERN.test(email));
-
-    if (!emails.length || invalid.length) {
-      setEmailError(invalid.length ? 'Email không hợp lệ: ' + invalid.join(', ') : 'Vui lòng nhập email.');
-      return;
-    }
-
-    setEmailError('');
-    setEmailInput('');
-    setBlacklistDraft(blacklist.concat(emails.filter((email: string) => blacklist.indexOf(email) < 0)));
-  }
-
-  function handleSaveBlacklist(): void {
-    saveChanges([{ key: CONFIG_KEYS.blacklist, value: blacklist.join(';') }]).then(
-      (isSaved: boolean): void => {
-        if (isSaved && isMountedRef.current) {
-          setBlacklistDraft(undefined);
-        }
-      },
-      (): undefined => undefined
-    );
-  }
+  const {
+    isSaving,
+    isLoading,
+    loadError,
+    reload,
+    toggleRequest,
+    setToggleRequest,
+    isStarted,
+    isStopSelling,
+    maxOrder,
+    setMaxOrderDraft,
+    isMaxOrderValid,
+    lowStock,
+    setLowStockDraft,
+    isLowStockValid,
+    blacklist,
+    setBlacklistDraft,
+    emailInput,
+    setEmailInput,
+    emailError,
+    isBusy,
+    handleConfirmToggle,
+    handleSaveLimits,
+    handleAddEmails,
+    handleSaveBlacklist,
+    hasRecords,
+    hasLimitChanges,
+    hasBlacklistChanges
+  } = useConfigSettings({
+    siteUrl,
+    spHttpClient,
+    onConfigChanged: props.onConfigChanged,
+    onSessionChanged: props.onSessionChanged
+  });
 
   return (
     <div className={styles.card}>
@@ -221,7 +62,7 @@ export function AdminSettingsPage(props: IAdminSettingsPageProps): React.ReactEl
       <DataGate
         isLoading={isLoading}
         errorMessage={loadError}
-        hasData={!!records}
+        hasData={hasRecords}
         loadingMessage="Đang tải cấu hình..."
         onRetry={reload}
       >
@@ -312,7 +153,7 @@ export function AdminSettingsPage(props: IAdminSettingsPageProps): React.ReactEl
           </div>
           <div className={styles.actions}>
             <AppButton
-              disabled={isBusy || !limitChanges.length || !isMaxOrderValid || !isLowStockValid}
+              disabled={isBusy || !hasLimitChanges || !isMaxOrderValid || !isLowStockValid}
               onClick={handleSaveLimits}
             >
               Lưu hạn mức
@@ -361,14 +202,14 @@ export function AdminSettingsPage(props: IAdminSettingsPageProps): React.ReactEl
                   disabled={isBusy}
                   onClick={(): void => setBlacklistDraft(blacklist.filter((item: string) => item !== email))}
                 >
-                  ×
+                  <CloseIcon size={10} />
                 </button>
               </li>
             ))}
           </ul>
           <div className={styles.actions}>
             <AppButton
-              disabled={isBusy || blacklist.join(';') === savedBlacklist.join(';')}
+              disabled={isBusy || !hasBlacklistChanges}
               onClick={handleSaveBlacklist}
             >
               Lưu danh sách chặn

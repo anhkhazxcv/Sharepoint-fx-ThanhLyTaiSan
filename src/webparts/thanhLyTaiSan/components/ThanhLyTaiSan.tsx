@@ -4,12 +4,26 @@ import { createTheme, ThemeProvider } from '@fluentui/react';
 import type { IThanhLyTaiSanProps } from './IThanhLyTaiSanProps';
 import { OrderWorkspace } from './OrderWorkspace';
 import { ToastProvider } from './ToastProvider';
-import './magFonts';
+import { MAG_FONT_FAMILY } from './magFonts';
 import styles from './ThanhLyTaiSan.module.scss';
 
 const magFluentTheme = createTheme({
   defaultFontStyle: {
-    fontFamily: "'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif"
+    fontFamily: MAG_FONT_FAMILY
+  },
+  // Khớp $primary-*, $text-* trong design-system: không để lộ màu xanh mặc định của Fluent
+  palette: {
+    themePrimary: '#7B4C2C',
+    themeDarkAlt: '#5C3D2E',
+    themeDark: '#5C3D2E',
+    themeDarker: '#5C3D2E',
+    themeSecondary: '#7B4C2C',
+    themeTertiary: '#B08558',
+    themeLight: '#F5EBE0',
+    themeLighter: '#F5EBE0',
+    themeLighterAlt: '#FCF9F5',
+    neutralPrimary: '#1C1510',
+    neutralSecondary: '#6B5A4A'
   }
 });
 

@@ -1,6 +1,6 @@
-import type { IBankTransaction } from '../../services/bankStatementParser';
-import { formatDate } from '../../utils/format';
-import { buildTransferContent } from '../../workspace/orderMappers';
+import type { IBankTransaction } from './bankStatementParser';
+import { formatDate } from '../utils/format';
+import { buildTransferContent } from './orderMappers';
 import type { IOrderDetail } from '../types';
 import { getExpectedAmount, type IReconcileEntry, type IReconcileResult, type TReconcileGroup } from './paymentReconciliationUtils';
 

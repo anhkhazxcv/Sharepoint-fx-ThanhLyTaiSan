@@ -1,4 +1,4 @@
-import { buildTransferContent } from '../workspace/orderMappers';
+import { buildTransferContent } from './orderMappers';
 
 describe('orderMappers.buildTransferContent', () => {
   it('prefixes order id with muathanhly', () => {

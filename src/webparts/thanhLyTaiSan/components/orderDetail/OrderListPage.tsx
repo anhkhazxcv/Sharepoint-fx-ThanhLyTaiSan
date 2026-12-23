@@ -1,7 +1,7 @@
 import * as React from 'react';
-import type { IOrderDetail } from './types';
-import { formatCurrency, formatDate } from './utils/format';
-import { getOrderQuantity } from './utils/orderQuantity';
+import type { IOrderDetail } from '../types';
+import { formatCurrency, formatDate } from '../utils/format';
+import { getOrderQuantity } from '../domain/orderQuantity';
 import { AppButton, DataTable, EmptyState, PageHeader, StatusBadge, getStatusBadgeVariantFromOrderStatus, type IDataTableColumn } from '../common';
 import styles from './OrderListPage.module.scss';
 

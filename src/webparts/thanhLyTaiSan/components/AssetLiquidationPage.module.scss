@@ -1,128 +1,94 @@
 @import '../styles/liquidation-theme';
 
 .page {
-  min-height: 100vh;
-  padding: 24px;
-  background:
-    radial-gradient(circle at top right, rgba(201, 155, 82, 0.16), transparent 28%),
-    radial-gradient(circle at top left, rgba(122, 85, 40, 0.08), transparent 24%),
-    linear-gradient(180deg, #fbf7ef 0%, #f3eadb 100%);
-  color: #2b2419;
+  padding: $space-5;
+  color: $text-ink;
 }
 
 .hero {
-  display: flex;
-  gap: 24px;
-  padding: 32px;
-  border: 1px solid #e6ded2;
-  border-radius: 24px;
-  background:
-    linear-gradient(135deg, rgba(138, 98, 34, 0.96), rgba(98, 68, 24, 0.94)),
-    #8a6222;
-  box-shadow: 0 22px 50px rgba(84, 58, 20, 0.18);
-  color: #fffaf3;
+  padding: $space-5 $space-5 $space-4;
+  border: 1px solid $border-color;
+  border-radius: $radius-card;
+  background: $surface-card;
 }
 
 .heroContent {
   display: flex;
-  flex: 1 1 auto;
   flex-direction: column;
-  gap: 16px;
+  gap: $space-2;
   min-width: 0;
 }
 
 .heroEyebrow {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: rgba(255, 244, 224, 0.78);
+  @include ty-page-eyebrow;
 }
 
 .pageTitle {
+  @include ty-detail-title;
   margin: 0;
-  font-size: 36px;
-  line-height: 1.15;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-.heroDescription {
-  max-width: 720px;
-  margin: 0;
-  color: rgba(255, 248, 239, 0.82);
-  font-size: 16px;
-  line-height: 1.7;
+  color: $text-ink;
 }
 
 .heroActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 4px;
+  gap: $space-3;
+  margin-top: $space-1;
 }
 
 .primaryChip,
 .secondaryChip {
+  @include ty-chip;
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 700;
+  padding: $space-1 $space-3;
+  border: 1px solid $border-color;
+  border-radius: $radius-pill;
 }
 
 .primaryChip {
-  background: #ffffff;
-  color: #6a4a1d;
+  border-color: transparent;
+  background: $primary-light;
+  color: $primary-color;
 }
 
 .secondaryChip {
-  background: rgba(255, 249, 241, 0.12);
-  color: #fff7ea;
-  border: 1px solid rgba(255, 242, 221, 0.2);
+  background: $surface-white;
+  color: $text-ink2;
 }
 
 .statsGrid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px;
-  margin-top: 20px;
+  gap: $space-4;
+  margin-top: $space-4;
 }
-
 
 .contentArea {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  margin-top: 20px;
-  padding: 18px;
-  border: 1px solid #eadfce;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 12px 30px rgba(98, 77, 40, 0.06);
+  gap: $space-4;
+  margin-top: $space-4;
 }
 
 .sectionHeader {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: $space-4;
   align-items: flex-end;
 }
 
 .sectionTitle {
+  @include ty-section-title;
   margin: 0;
-  font-size: 24px;
-  font-weight: 800;
-  color: #2b2419;
-  scroll-margin-top: 24px;
+  color: $text-ink;
+  scroll-margin-top: $space-5;
 }
 
 .sectionText {
-  margin: 6px 0 0;
-  color: #70614f;
-  font-size: 14px;
+  margin: $space-2 0 0;
+  color: $text-ink2;
+  font-size: $font-size-body;
   line-height: 1.6;
 }
 
@@ -132,49 +98,46 @@
 }
 
 .resultPill {
+  @include ty-chip;
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  padding: 0 16px;
-  border-radius: 999px;
-  background: #f8efdf;
-  border: 1px solid #ead2a8;
-  color: #7b571f;
-  font-size: 13px;
-  font-weight: 700;
+  padding: $space-1 $space-3;
+  border: 1px solid $border-color;
+  border-radius: $radius-pill;
+  background: $surface-white;
+  color: $text-ink2;
 }
 
 .loadingState {
   min-height: 320px;
-  border: 1px dashed #d8c9ae;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.88);
+  border: 1px dashed $border-color;
+  border-radius: $radius-card;
+  background: $surface-card;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  color: #7a6c59;
-  font-size: 16px;
+  padding: $space-5;
+  color: $text-ink2;
+  font-size: $font-size-lg;
   text-align: center;
 }
 
 .skeletonGrid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(248px, 1fr));
-  gap: 16px;
+  gap: $space-4;
 }
 
 .skeletonCard {
   overflow: hidden;
-  border: 1px solid #eadfce;
-  border-radius: 16px;
-  background: #fffdfa;
-  box-shadow: 0 8px 22px rgba(98, 77, 40, 0.05);
+  border: 1px solid $border-color;
+  border-radius: $radius-card;
+  background: $surface-card;
 }
 
 .skeletonImage {
   aspect-ratio: 4 / 3;
-  background: linear-gradient(90deg, #f2eadc 0%, #fffaf3 45%, #f2eadc 100%);
+  background: linear-gradient(90deg, $surface-muted 0%, $surface-white 45%, $surface-muted 100%);
   background-size: 220% 100%;
   animation: skeletonPulse 1.2s ease-in-out infinite;
 }
@@ -182,8 +145,8 @@
 .skeletonBody {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 14px;
+  gap: $space-3;
+  padding: $space-3;
 }
 
 .skeletonLine,
@@ -191,8 +154,8 @@
 .skeletonPrice,
 .skeletonInfoGrid span {
   display: block;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #f2eadc 0%, #fffaf3 45%, #f2eadc 100%);
+  border-radius: $radius-pill;
+  background: linear-gradient(90deg, $surface-muted 0%, $surface-white 45%, $surface-muted 100%);
   background-size: 220% 100%;
   animation: skeletonPulse 1.2s ease-in-out infinite;
 }
@@ -214,31 +177,17 @@
 .skeletonInfoGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: $space-2;
 
   span {
     height: 28px;
-    border-radius: 8px;
+    border-radius: $radius-card;
   }
 }
 
-@media (max-width: 1200px) {
+@include on-tablet-down {
   .statsGrid {
     grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 900px) {
-  .page {
-    padding: 18px;
-  }
-
-  .hero {
-    padding: 24px;
-  }
-
-  .pageTitle {
-    font-size: 30px;
   }
 
   .sectionHeader {
@@ -247,32 +196,13 @@
   }
 }
 
-@media (max-width: 640px) {
+@include on-mobile {
   .page {
-    padding: 14px;
+    padding: $mobile-gutter;
   }
 
   .hero {
-    padding: 20px;
-    border-radius: 20px;
-  }
-
-  .pageTitle {
-    font-size: 26px;
-  }
-
-  .heroDescription {
-    font-size: 15px;
-  }
-
-  .contentArea,
-  .paginationBar {
-    border-radius: 18px;
-  }
-
-  .pageNavigation {
-    width: 100%;
-    justify-content: space-between;
+    padding: $space-4;
   }
 }
 

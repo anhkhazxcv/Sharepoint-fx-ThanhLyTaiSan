@@ -2,15 +2,11 @@ import * as React from 'react';
 import type { SPHttpClient } from '@microsoft/sp-http';
 import { CartPanel } from './CartPanel';
 import { ConfirmDialog, DataGate, DialogSection, NoticeBanner, PageHeader } from './common';
-import type { IAssetItem, ICartItem } from './types';
-import type { IOrderDetail } from './orderDetail/types';
-import { clearCartItems, upsertCartItem } from './services/cartService';
+import type { IAssetItem, ICartItem, IOrderDetail } from './types';
 import { LoadingOverlay } from './LoadingOverlay';
-import { useToast } from './ToastProvider';
-import { checkoutItems } from './services/checkoutService';
-import { isPurchaseRuleError } from './services/purchaseRuleService';
+import { useCartCheckout } from './hooks/useCartCheckout';
+import { useCartEditing } from './hooks/useCartEditing';
 import { DEFAULT_MAX_ORDER } from './constants/configDefaults';
-import { getStockReservationErrorMessage, isStockReservationError } from './services/orderTransactionService';
 import { formatCurrency } from './utils/format';
 import styles from './CartPage.module.scss';
 
@@ -34,20 +30,11 @@ export interface ICartPageProps {
 }
 
 export function CartPage(props: ICartPageProps): React.ReactElement {
-  const displayName: string = props.userDisplayName || '';
-  const { showToast } = useToast();
+  const buyerName: string = props.userDisplayName || '';
   const cartItems: ICartItem[] = props.cartItems;
   const [selectedCartProductCodes, setSelectedCartProductCodes] = React.useState<string[]>([]);
-  const [isCheckingOut, setIsCheckingOut] = React.useState<boolean>(false);
-  const [isCheckoutConfirmDialogOpen, setIsCheckoutConfirmDialogOpen] = React.useState<boolean>(false);
-  const [updatingProductCodes, setUpdatingProductCodes] = React.useState<string[]>([]);
   const knownProductCodes = React.useRef<string[]>([]);
-  const [removingProductCodes, setRemovingProductCodes] = React.useState<string[]>([]);
   const remainingLimit: number = Math.max((props.maxOrder ?? DEFAULT_MAX_ORDER) - props.purchasedCount, 0);
-  const cartQuantity: number = React.useMemo(
-    () => cartItems.reduce((sum: number, item: ICartItem) => sum + item.quantity, 0),
-    [cartItems]
-  );
 
   React.useEffect(() => {
     const nextCodes: string[] = cartItems.map((item: ICartItem) => item.productCode);
@@ -84,94 +71,6 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
     [cartItems]
   );
 
-  // Trả về số lượng được chấp nhận để ô nhập hiển thị lại đúng giá trị.
-  const handleCartQuantityChange = React.useCallback(
-    (productCode: string, quantity: number): number => {
-      const cartItem: ICartItem | undefined = cartItems.filter((item: ICartItem) => item.productCode === productCode)[0];
-
-      if (!cartItem) {
-        return quantity;
-      }
-
-      const sanitizedQuantity: number = Math.max(1, Math.min(quantity || 1, cartItem.maxQuantity));
-      const otherQuantity: number = cartQuantity - cartItem.quantity;
-      const maxAvailableForItem: number = Math.max(remainingLimit - otherQuantity, 0);
-
-      if (maxAvailableForItem < 1) {
-        showToast('Bạn đã đạt giới hạn mua tối đa.', 'error');
-        return cartItem.quantity;
-      }
-
-      if (sanitizedQuantity > maxAvailableForItem) {
-        showToast('Bạn đã đăng ký vượt quá giới hạn mua. Vui lòng giảm số lượng.', 'error');
-      }
-
-      const allowedQuantity: number = Math.min(sanitizedQuantity, maxAvailableForItem);
-
-      if (quantity > cartItem.maxQuantity && sanitizedQuantity <= maxAvailableForItem) {
-        showToast('Sản phẩm chỉ còn ' + String(cartItem.maxQuantity) + ' trong kho.', 'warning');
-      }
-
-      if (allowedQuantity === cartItem.quantity) {
-        return cartItem.quantity;
-      }
-
-      const clearUpdating = (): void => {
-        setUpdatingProductCodes((prev: string[]) => prev.filter((code: string) => code !== productCode));
-      };
-
-      setUpdatingProductCodes((prev: string[]) => prev.concat(productCode));
-
-      upsertCartItem({
-        siteUrl: props.siteUrl,
-        spHttpClient: props.spHttpClient,
-        buyerName: displayName,
-        buyerEmail: props.userEmail,
-        productCode,
-        quantity: allowedQuantity,
-        unitPrice: cartItem.unitPrice
-      })
-        .then(() => props.onRefreshCart())
-        .catch((error: Error) => {
-          // eslint-disable-next-line no-console
-          console.error('Không thể cập nhật giỏ hàng', error);
-          showToast('Không thể cập nhật giỏ hàng trên SharePoint.', 'error');
-        })
-        .then(clearUpdating, clearUpdating);
-
-      return allowedQuantity;
-    },
-    [cartItems, cartQuantity, displayName, props.onRefreshCart, props.siteUrl, props.spHttpClient, props.userEmail, remainingLimit, showToast]
-  );
-
-  const handleRemoveCartItem = React.useCallback(
-    (productCode: string) => {
-      setRemovingProductCodes((prev: string[]) => prev.concat(productCode));
-
-      clearCartItems({
-        siteUrl: props.siteUrl,
-        spHttpClient: props.spHttpClient,
-        buyerEmail: props.userEmail,
-        productCodes: [productCode]
-      })
-        .then(() => props.onRefreshCart())
-        .catch((error: Error) => {
-          // eslint-disable-next-line no-console
-          console.error('Không thể xóa khỏi giỏ hàng', error);
-          showToast('Không thể xóa sản phẩm khỏi giỏ hàng.', 'error');
-        })
-        .then(
-          () => {
-            setRemovingProductCodes((prev: string[]) => prev.filter((c: string) => c !== productCode));
-          },
-          () => {
-            setRemovingProductCodes((prev: string[]) => prev.filter((c: string) => c !== productCode));
-          }
-        );
-    },
-    [props.onRefreshCart, props.siteUrl, props.spHttpClient, props.userEmail, showToast]
-  );
-
   const selectedCheckoutItems: ICartItem[] = React.useMemo(
     () => cartItems.filter((item: ICartItem) => selectedCartProductCodes.indexOf(item.productCode) >= 0),
     [cartItems, selectedCartProductCodes]
@@ -180,99 +79,34 @@ export function CartPage(props: ICartPageProps): React.ReactElement {
   const selectedQuantity: number = selectedCheckoutItems.reduce((sum: number, item: ICartItem) => sum + item.quantity, 0);
   const selectedAmount: number = selectedCheckoutItems.reduce((sum: number, item: ICartItem) => sum + item.lineTotal, 0);
 
-  const handleCancelCheckoutConfirm = React.useCallback((): void => {
-    if (isCheckingOut) {
-      return;
-    }
-
-    setIsCheckoutConfirmDialogOpen(false);
-  }, [isCheckingOut]);
-
-  const handleRequestCheckout = React.useCallback((): void => {
-    if (props.isUserBlacklisted) {
-      showToast('Tài khoản của bạn không được phép đăng ký mua hàng.', 'error');
-      return;
-    }
-
-    if (!selectedCheckoutItems.length) {
-      showToast('Vui lòng chọn ít nhất một sản phẩm trong giỏ hàng.', 'error');
-      return;
-    }
-
-    setIsCheckoutConfirmDialogOpen(true);
-  }, [props.isUserBlacklisted, selectedCheckoutItems.length, showToast]);
-
-  const executeCheckout = React.useCallback(() => {
-    const selectedItems: ICartItem[] = selectedCheckoutItems;
-
-    if (!selectedItems.length) {
-      showToast('Vui lòng chọn ít nhất một sản phẩm trong giỏ hàng.', 'error');
-      setIsCheckoutConfirmDialogOpen(false);
-      return;
-    }
-
-    setIsCheckingOut(true);
-
-    checkoutItems({
-      siteUrl: props.siteUrl,
-      spHttpClient: props.spHttpClient,
-      buyerName: displayName,
-      buyerEmail: props.userEmail,
-      items: selectedItems,
-      cartProductCodes: selectedItems.map((item: ICartItem) => item.productCode)
-    })
-      .then((createdOrder: IOrderDetail) => {
-        return Promise.all([props.onAssetsRefresh(), props.onRefreshCart()])
-          .catch((refreshError: Error) => {
-            // Đơn đã tạo xong: lỗi làm mới dữ liệu không được báo thành lỗi tạo đơn.
-            // eslint-disable-next-line no-console
-            console.error('Không thể làm mới dữ liệu sau khi tạo đơn', refreshError);
-          })
-          .then(() => createdOrder);
-      })
-      .then((createdOrder: IOrderDetail) => {
-        setSelectedCartProductCodes([]);
-        showToast('Tạo đơn hàng thành công! Mã đơn: ' + createdOrder.orderCode, 'success');
-
-        if (props.onPurchaseSuccess) {
-          props.onPurchaseSuccess(createdOrder);
-        }
-      })
-      .catch((error: Error) => {
-        // eslint-disable-next-line no-console
-        console.error('Không thể tạo đơn mua trên SharePoint', error);
-
-        if (isPurchaseRuleError(error)) {
-          showToast(error.message, 'error');
-          return;
-        }
-
-        if (isStockReservationError(error)) {
-          props
-            .onAssetsRefresh()
-            .then(() => props.onRefreshCart())
-            .catch((refreshError: Error) => {
-              // eslint-disable-next-line no-console
-              console.error('Không thể làm mới danh sách tài sản sau khi giữ tồn thất bại', refreshError);
-            });
-
-          showToast(getStockReservationErrorMessage(error), 'error');
-          return;
-        }
-
-        showToast('Không thể tạo đơn mua. Tồn kho đã được hoàn tác nếu đã bị trừ.', 'error');
-      })
-      .then(
-        () => {
-          setIsCheckingOut(false);
-          setIsCheckoutConfirmDialogOpen(false);
-        },
-        () => {
-          setIsCheckingOut(false);
-          setIsCheckoutConfirmDialogOpen(false);
-        }
-      );
-  }, [displayName, props.onAssetsRefresh, props.onRefreshCart, props.onPurchaseSuccess, props.siteUrl, props.spHttpClient, props.userEmail, selectedCheckoutItems, showToast]);
+  const { updatingProductCodes, removingProductCodes, handleCartQuantityChange, handleRemoveCartItem } = useCartEditing({
+    siteUrl: props.siteUrl,
+    spHttpClient: props.spHttpClient,
+    buyerName,
+    userEmail: props.userEmail,
+    cartItems,
+    remainingLimit,
+    onRefreshCart: props.onRefreshCart
+  });
+  const clearSelection = React.useCallback((): void => setSelectedCartProductCodes([]), []);
+  const {
+    isCheckingOut,
+    isCheckoutConfirmDialogOpen,
+    handleRequestCheckout,
+    handleCancelCheckoutConfirm,
+    executeCheckout
+  } = useCartCheckout({
+    siteUrl: props.siteUrl,
+    spHttpClient: props.spHttpClient,
+    buyerName,
+    userEmail: props.userEmail,
+    selectedCheckoutItems,
+    isUserBlacklisted: props.isUserBlacklisted,
+    onClearSelection: clearSelection,
+    onRefreshCart: props.onRefreshCart,
+    onAssetsRefresh: props.onAssetsRefresh,
+    onPurchaseSuccess: props.onPurchaseSuccess
+  });
 
   return (
     <div className={styles.page}>

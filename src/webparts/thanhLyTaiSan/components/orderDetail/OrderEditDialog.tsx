@@ -1,8 +1,7 @@
 import * as React from 'react';
 import { AppButton, ConfirmDialog, DialogSection } from '../common';
-import type { IOrderLineChange } from '../services/orderEditService';
-import { formatCurrency } from './utils/format';
-import type { IOrderDetail, IOrderItem } from './types';
+import type { IOrderDetail, IOrderItem, IOrderLineChange } from '../types';
+import { formatCurrency } from '../utils/format';
 import styles from './OrderEditDialog.module.scss';
 
 export interface IOrderEditDialogProps {

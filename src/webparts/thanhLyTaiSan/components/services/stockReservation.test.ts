@@ -16,7 +16,7 @@ import {
   StockReservationError,
   STOCK_CONFLICT_ERROR,
   STOCK_INSUFFICIENT_ERROR
-} from './orderTransactionService';
+} from './stockReservationService';
 
 type TMockResponse = {
   ok: boolean;
