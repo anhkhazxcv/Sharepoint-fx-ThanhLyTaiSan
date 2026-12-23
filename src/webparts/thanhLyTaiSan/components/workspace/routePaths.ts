@@ -8,6 +8,7 @@ export const ROUTE_PATHS = {
   admin: '/quan-ly-giao-dich',
   adminAuditLog: '/nhat-ky',
   adminPurchasedItems: '/san-pham-da-mua',
+  adminReconciliation: '/doi-soat',
   adminOrderDetailPattern: '/quan-ly-giao-dich/:orderId',
   adminOrderDetail: (orderId: string): string => '/quan-ly-giao-dich/' + orderId
 } as const;

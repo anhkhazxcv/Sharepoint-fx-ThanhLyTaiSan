@@ -9,6 +9,7 @@ import {
   type IPurchasedItemExportRow,
   type IPurchasedItemRow
 } from '../orderDetail/utils/purchasedItemUtils';
+import { ALL_ROWS_SHEET_NAME, type IExportSheet, type TExportRow } from '../orderDetail/utils/reconciliationExportUtils';
 
 function formatDateForFileName(date?: Date): string {
   if (!date) {
@@ -48,4 +49,34 @@ export async function exportPurchasedItemsToExcel(rows: IPurchasedItemRow[]): Pr
   XLSX.writeFile(workbook, 'SanPhamDaMua_' + formatDateForFileName(new Date()) + '.xlsx');
 
   return exportRows.length;
+}
+
+/** Mỗi sheet một nhóm kết quả đối soát; có bộ lọc và độ rộng cột theo nội dung để mở ra là dùng được. */
+export async function exportReconciliationToExcel(sheets: IExportSheet[], accountNumber: string): Promise<number> {
+  const XLSX = await import(/* webpackChunkName: 'xlsx-export' */ 'xlsx');
+  const workbook = XLSX.utils.book_new();
+
+  sheets.forEach((sheet: IExportSheet): void => {
+    const worksheet = XLSX.utils.json_to_sheet(sheet.rows);
+    if (sheet.rows.length) {
+      const headers: string[] = Object.keys(sheet.rows[0]);
+      worksheet['!cols'] = headers.map((header: string) => {
+        const longest: number = sheet.rows.reduce(
+          (max: number, row: TExportRow): number => Math.max(max, String(row[header]).length),
+          header.length
+        );
+        return { wch: Math.min(Math.max(longest + 2, 10), 60) };
+      });
+      if (worksheet['!ref']) {
+        worksheet['!autofilter'] = { ref: worksheet['!ref'] };
+      }
+    }
+    XLSX.utils.book_append_sheet(workbook, worksheet, sheet.name);
+  });
+
+  const allRowsSheet: IExportSheet | undefined = sheets.filter((sheet: IExportSheet) => sheet.name === ALL_ROWS_SHEET_NAME)[0];
+  const rowCount: number = allRowsSheet ? allRowsSheet.rows.length : 0;
+  const accountSuffix: string = accountNumber ? '_' + accountNumber.slice(-4) : '';
+  XLSX.writeFile(workbook, 'DoiSoat' + accountSuffix + '_' + formatDateForFileName(new Date()) + '.xlsx');
+  return rowCount;
 }

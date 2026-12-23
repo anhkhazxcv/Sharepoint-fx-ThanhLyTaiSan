@@ -50,7 +50,17 @@ function logStatusChange(ctx: IOrderActionsContext, orderId: string, action: str
   ]);
 }
 
-export function confirmPaymentForOrder(ctx: IOrderActionsContext, orderId: string): Promise<string> {
+/** Số bút toán ngân hàng dùng để xác nhận (từ màn Đối soát). */
+export interface IPaymentConfirmation {
+  paymentRef: string;
+  expectedTotalAmount: number;
+}
+
+export function confirmPaymentForOrder(
+  ctx: IOrderActionsContext,
+  orderId: string,
+  confirmation?: IPaymentConfirmation
+): Promise<string> {
   const targetOrder: IOrderDetail | undefined = ctx.getOrderById(orderId);
 
   if (!targetOrder || !targetOrder.items.length) {
@@ -61,7 +71,9 @@ export function confirmPaymentForOrder(ctx: IOrderActionsContext, orderId: strin
     siteUrl: ctx.siteUrl,
     spHttpClient: ctx.spHttpClient,
     orderId: targetOrder.orderCode,
-    paymentStatus: 'Đã thanh toán'
+    paymentStatus: 'Đã thanh toán',
+    paymentRef: confirmation ? confirmation.paymentRef : undefined,
+    expectedTotalAmount: confirmation ? confirmation.expectedTotalAmount : undefined
   })
     .then((): Promise<void> => {
       return updateTransactionStatus({
@@ -72,7 +84,14 @@ export function confirmPaymentForOrder(ctx: IOrderActionsContext, orderId: strin
       });
     })
     .then(
-      (): void => logStatusChange(ctx, targetOrder.orderCode, 'Xác nhận thanh toán', 'Thành công'),
+      (): void =>
+        logStatusChange(
+          ctx,
+          targetOrder.orderCode,
+          'Xác nhận thanh toán',
+          'Thành công',
+          confirmation ? 'Đối soát sao kê. Số bút toán: ' + confirmation.paymentRef : undefined
+        ),
       (error: Error): void => {
         logStatusChange(ctx, targetOrder.orderCode, 'Xác nhận thanh toán', 'Cần kiểm tra', String(error));
         throw error;
@@ -115,7 +134,11 @@ export function confirmHandoverForOrder(ctx: IOrderActionsContext, orderId: stri
   });
 }
 
-export function handleConfirmBulkPayment(ctx: IOrderActionsContext, orderIds: string[]): Promise<string[]> {
+export function handleConfirmBulkPayment(
+  ctx: IOrderActionsContext,
+  orderIds: string[],
+  confirmations?: Record<string, IPaymentConfirmation>
+): Promise<string[]> {
   if (!ctx.hasAdminRole || ctx.adminActionLoading !== undefined || !orderIds.length) {
     return Promise.resolve([]);
   }
@@ -126,7 +149,7 @@ export function handleConfirmBulkPayment(ctx: IOrderActionsContext, orderIds: st
     orderIds,
     ADMIN_BULK_ACTION_CONCURRENCY,
     (orderId: string): Promise<{ orderId: string; success: boolean }> => {
-      return confirmPaymentForOrder(ctx, orderId)
+      return confirmPaymentForOrder(ctx, orderId, confirmations ? confirmations[orderId] : undefined)
         .then((confirmedOrderId: string): { orderId: string; success: boolean } => ({
           orderId: confirmedOrderId,
           success: true

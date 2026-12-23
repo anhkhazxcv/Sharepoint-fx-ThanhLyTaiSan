@@ -23,7 +23,7 @@ import { ROUTE_PATHS } from './routePaths';
 
 const MAX_SHAREPOINT_RETRIES: number = 5;
 
-export type TWorkspaceTab = 'register' | 'cart' | 'orders' | 'admin' | 'assets' | 'purchasedItems';
+export type TWorkspaceTab = 'register' | 'cart' | 'orders' | 'admin' | 'assets' | 'purchasedItems' | 'reconciliation';
 
 function getTabFromPathname(pathname: string): TWorkspaceTab {
   if (pathname.indexOf(ROUTE_PATHS.cart) === 0) {
@@ -40,6 +40,10 @@ function getTabFromPathname(pathname: string): TWorkspaceTab {
 
   if (pathname.indexOf(ROUTE_PATHS.adminPurchasedItems) === 0) {
     return 'purchasedItems';
+  }
+
+  if (pathname.indexOf(ROUTE_PATHS.adminReconciliation) === 0) {
+    return 'reconciliation';
   }
 
   if (pathname.indexOf(ROUTE_PATHS.orders) === 0) {
@@ -328,7 +332,12 @@ export function useWorkspaceData(props: IWorkspaceDataProps): {
       return;
     }
 
-    if (activeTab !== 'admin' && activeTab !== 'assets' && activeTab !== 'purchasedItems') {
+    if (
+      activeTab !== 'admin' &&
+      activeTab !== 'assets' &&
+      activeTab !== 'purchasedItems' &&
+      activeTab !== 'reconciliation'
+    ) {
       return;
     }
 

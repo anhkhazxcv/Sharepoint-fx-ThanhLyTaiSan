@@ -2,6 +2,7 @@ import * as React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
   FiBox,
+  FiCheckSquare,
   FiChevronLeft,
   FiChevronRight,
   FiClock,
@@ -171,6 +172,22 @@ export function WorkspaceSidebar(props: IWorkspaceSidebarProps): React.ReactElem
                 <span className={styles.menuText}>
                   <span className={styles.menuLabel}>Quản lý giao dịch</span>
                   <MenuCountBadge count={props.adminOrdersCount} isSidebarCollapsed={props.isSidebarCollapsed} />
+                </span>
+              )}
+            </NavLink>
+
+            <NavLink
+              to={ROUTE_PATHS.adminReconciliation}
+              className={({ isActive }): string => menuButtonClassName(isActive)}
+              aria-label="Đối soát thanh toán"
+              title="Đối soát thanh toán"
+            >
+              <span className={styles.menuIcon} aria-hidden="true">
+                <FiCheckSquare className={styles.menuIconSvg} size={18} />
+              </span>
+              {!props.isSidebarCollapsed && (
+                <span className={styles.menuText}>
+                  <span className={styles.menuLabel}>Đối soát thanh toán</span>
                 </span>
               )}
             </NavLink>

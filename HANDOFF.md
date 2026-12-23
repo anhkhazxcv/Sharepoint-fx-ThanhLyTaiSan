@@ -6,60 +6,85 @@ Làm việc ở thư mục gốc, nhánh `main`. Người dùng yêu cầu **kh�
 
 ## Mục tiêu
 
-Phiên này: thêm màn admin **Sản phẩm đã mua** (xem từng dòng đơn, lọc, xuất Excel), sửa nút "Quay lại" ở chi tiết đơn admin, giao gói `.sppkg` **1.0.0.13**.
+Phiên này: màn admin **Đối soát thanh toán**. Admin tải file sao kê ngân hàng (Excel), app ghép giao dịch với đơn và xác nhận thanh toán kèm Số bút toán. Lý do: không hứng được webhook ngân hàng, SPFx không có backend.
 
-Mục tiêu chung của dự án (từ các phiên trước): khoảng 1000 nhân viên cùng mua mà không bán vượt; admin có log để đối chiếu.
+Mục tiêu chung của dự án: khoảng 1000 nhân viên cùng mua mà không bán vượt; admin có công cụ đối chiếu.
 
 ## Đã hoàn thành
 
-- **Commit `94220f5` đã push lên `origin/main`** (12/12): toàn bộ thay đổi tới bản 1.0.0.12 (checkout, sửa đơn, log, tồn kho theo ETag, email Power Automate, CLAUDE.md, HANDOFF.md). Không đưa `powerAutomate/MOM_IssueMoM_PROD.zip` vào commit (người dùng chọn: flow của dự án khác).
-- **Màn "Sản phẩm đã mua"** (`#/san-pham-da-mua`, menu Quản trị, giữa "Quản lý giao dịch" và "Nhật ký"):
-  - Mỗi dòng là một sản phẩm trong một đơn, gồm cả đơn chưa thanh toán. Cột: ngày mua, mã/tên tài sản, người mua + email, mã đơn (bấm để mở chi tiết), SL, thành tiền, thanh toán, bàn giao.
-  - 4 ô tổng (số dòng, tổng SL, SL chưa bàn giao, tổng tiền) tính theo bộ lọc.
-  - Lọc: tìm kiếm, trạng thái thanh toán, trạng thái bàn giao, khoảng ngày. Có sắp xếp cột và phân trang 20/50/100.
-  - **Xuất Excel** toàn bộ dòng đang lọc ra `SanPhamDaMua_<ngày>.xlsx`.
-  - Dùng lại `workspace.adminOrders`, không gọi thêm SharePoint. Đã thêm tab `purchasedItems` vào điều kiện tải đơn admin.
-- **Nút "Quay lại"** ở chi tiết đơn admin quay về đúng trang đã mở đơn (Sản phẩm đã mua / Quản lý tài sản / Quản lý giao dịch). Không có state, ví dụ khi dán link, thì về `ROUTE_PATHS.admin` như cũ.
-- **Kiểm chứng:** `npx gulp test` exit 0, **24 suite, 144 test pass**, lint không cảnh báo ở file mới.
-- **Gói 1.0.0.13** (`sharepoint/solution/MAG-thanh-ly-tai-san.sppkg`, 911 KB): đã kiểm tra version 1.0.0.13, có chunk `admin-purchased-items-page`, 17 file JS, không có `localhost:4321`.
+- **Commit `b3a1207` đã push lên `origin/main`:** màn Sản phẩm đã mua, nút Quay lại về đúng trang, version 1.0.0.13.
+- **Màn Đối soát thanh toán (`#/doi-soat`, menu Quản trị). CHƯA commit.**
+  - **Đọc file theo tên cột** (`bankStatementParser.ts`):
+    - Tìm dòng tiêu đề trong 40 dòng đầu. Nhận tên cột tiếng Việt và tiếng Anh, so sau khi bỏ dấu, so từng vế "Có / Credit".
+    - Ba cột bắt buộc: Diễn giải, Số bút toán, Có. Cột bắt buộc bị trùng nghĩa thì báo lỗi. Cột phụ (ngày, nợ) trùng nghĩa thì lấy cột đầu.
+    - Bỏ tiêu đề lặp giữa bảng và dòng trùng Số bút toán. Chỉ lấy tiền vào.
+    - Số tiền nhận được dạng `1.000.000`, `300,000.00`. Ngày nhận dạng `dd/MM/yyyy HH:mm:ss` hoặc số ngày kiểu Excel.
+    - **Đã chạy trên file sao kê thật** (Techcombank, 96 dòng): ra 95 giao dịch, 1 dòng trùng, đọc được ngày của cả 95 dòng, tìm thấy số tài khoản.
+  - **Ghép giao dịch với đơn** (`paymentReconciliationUtils.ts`):
+    - Bỏ dấu cách trong nội dung, ưu tiên mã sau `muathanhly`. Nếu không có thì trượt cửa sổ 12 chữ số và **chỉ nhận mã có thật**.
+    - Cộng các giao dịch cùng một đơn.
+    - Số tiền cần so = phần của đơn chuyển vào tài khoản trong file. Đơn chuyển vào nhiều tài khoản thì không xác nhận ở đây.
+    - Có 6 tab: Khớp (tick sẵn), Lệch tiền (thừa thì cho xác nhận, thiếu thì không), Cần chọn đơn (gợi ý theo email và phần đầu mã), Đã xử lý, Không liên quan, Đơn chưa thấy tiền.
+  - **Xác nhận** dùng lại `handleConfirmBulkPayment` (đổi trạng thái, gửi email, ghi log) với Số bút toán tùy chọn:
+    - `updateOrderPaymentStatus` ghi `PaymentStatus` và `PaymentRef` trong **cùng một lần cập nhật**.
+    - Ngay trước khi ghi, đọc lại đơn: không còn `Chờ xác nhận` hoặc `TotalAmount` đã đổi thì từ chối.
+    - Được thử lại nếu đơn đã thanh toán với đúng Số bút toán đó (trường hợp lần trước lỗi giữa chừng).
+  - Tài khoản trong file không khớp `lstThongTinNganHang` thì chặn xác nhận. Thiếu cột `PaymentRef` thì màn hình chỉ cho xem.
+- **Script `scriptSharePoint/Add-ThanhLyPaymentRefColumn.ps1`**: thêm cột Text `PaymentRef` ("Số bút toán") vào `lstDonHang`, không thêm vào view.
+  - Người dùng **đã chạy dry run** trên PROD: kết nối được, cột chưa có. **Chưa chạy `-Apply`.**
+- **Kiểm chứng:** `npx gulp test` exit 0, không cảnh báo lint, **26 suite / 168 test pass**.
 
 ## Quyết định quan trọng (kèm lý do)
 
-- **Xem theo dòng đơn, có xuất Excel:** người dùng chọn (để đi bàn giao). Không làm kiểu gộp theo sản phẩm.
-- **Ô "Chưa bàn giao" đếm mọi dòng chưa `Đã bàn giao`, gồm cả đơn chưa thanh toán.** Không đặt nhãn "Chờ bàn giao" vì đó là chuỗi trạng thái riêng (đã thanh toán, chờ giao), dễ gây hiểu nhầm.
-- **Nút Quay lại dùng router state `returnTo`** (`createReturnLocationState`/`getReturnPath` trong `routePaths.ts`). Chỉ nhận đường dẫn bắt đầu bằng `/` (không nhận `//`) để không điều hướng ra ngoài app.
-- **Trước khi đóng gói phải xóa `release/assets` và `release/manifests`.** Lần build đầu của phiên này quên bước đó và gói lẫn 25 file JS cũ (1,8 MB); đã xóa và build lại sạch.
-- **Lỗi 403 trên `lstDonHang` (12/12)** là lỗi quyền SharePoint, không phải lỗi code. Tài khoản có trong list `Role` nhưng không có quyền đọc list trên site PROD. Không sửa code.
+- **Chọn hướng "admin tải sao kê lên".** Đã loại: Power Automate đọc email (cần hộp thư tài khoản công ty, mẫu email hay đổi); dịch vụ trung gian kiểu Casso/SePay (lộ toàn bộ giao dịch của Tập đoàn, tốn phí); API ngân hàng (SPFx không giữ được khóa bí mật).
+- **So khớp trên giao diện, chỉ thêm 1 cột `PaymentRef`.** Phương án dùng `lstLog` bị loại vì log ghi kiểu không bắt buộc, xóa được, và `lstLog` chưa có trên PROD. Ngày và số tiền không lưu, vì tra lại được từ sao kê.
+- **`PaymentRef` chỉ đọc bằng request riêng ở màn Đối soát** (`paymentRefService.ts`). Không đưa vào `$select` chung, vì thiếu cột thì SharePoint trả 400 và sẽ làm hỏng việc tải đơn ở mọi màn.
+- **Năm điểm người dùng chưa trả lời, đã dùng mặc định:** chuyển thừa cho xác nhận nhưng không tick sẵn; giữ tab Cần chọn đơn; giữ tab Đơn chưa thấy tiền; tài khoản lệch thì chặn; tên cột `PaymentRef`.
+- **Không làm** (so với bản trải nghiệm đã review): bước admin tự chọn cột, tô đậm mã đơn, thanh tiến độ, nhãn lỗi từng dòng. Cảnh báo rời trang chỉ bật khi đóng hoặc tải lại trình duyệt (HashRouter v6 không chặn được điều hướng trong app).
+- **Test chỉ dùng dữ liệu giả.** File sao kê thật có email nhân viên: không chép vào repo, không commit.
 
 ## Trạng thái hiện tại (đang làm dở gì, lỗi nào chưa sửa)
 
-Không có code dở dang. **Màn Sản phẩm đã mua, bản sửa nút Quay lại và việc tăng version lên 1.0.0.13 CHƯA commit.**
+Code xong, test qua. **Chưa commit, chưa tăng version (vẫn 1.0.0.13), chưa đóng gói.**
 
 **Chưa kiểm chứng:**
-- Màn Sản phẩm đã mua và nút Quay lại **chưa mở trên trình duyệt / workbench**. Chỉ có unit test cho phần xử lý dữ liệu và `getReturnPath`, không có test cho component.
-- Gói 1.0.0.13 **chưa deploy**, chưa chạy trên SharePoint. Nút Xuất Excel chưa bấm thử.
-- Lỗi 403: chưa biết người dùng đã nhờ Site Owner cấp quyền đọc `lstDonHang` / `lstChiTietDonHang` cho admin chưa. Còn thiếu quyền thì cả "Quản lý giao dịch", "Quản lý tài sản" và "Sản phẩm đã mua" đều báo không tải được.
-- Các mục chưa kiểm chứng của bản 1.0.0.10–1.0.0.12 (quyền `lstLog`, script `scriptSharePoint/`, `recycle()` trong batch) vẫn như ghi ở commit trước: **chưa chạy thật**.
+- Màn Đối soát **chưa mở trên trình duyệt** (không có test component).
+- Xác nhận kèm `PaymentRef` **chưa chạy trên SharePoint**.
+- `-Apply` của script chưa chạy.
+- Việc ghép **chưa thử với đơn thật** (cần dữ liệu `lstDonHang`; admin còn bị 403, xem dưới).
+- Kiểm tra lại đơn lúc ghi là đọc rồi mới ghi (`IF-MATCH: *`): thu hẹp rủi ro hai người cùng thao tác, **không loại bỏ hoàn toàn**.
 
-**Hạn chế đã biết, chưa sửa (từ các phiên trước):** giỏ nhiều món bị giữ hàng lúc thử lại; thử lại làm tăng request lúc cao điểm; `StopSelling` không chặn đơn từ giỏ đã có; import Excel ghi đè `Stock`; 429/503 chưa xử lý ở các lệnh đọc; blacklist so khớp chuỗi con; `parseImportBoolean` không hiểu "Có"/"Không".
+**Còn treo từ trước:**
+- Admin bị 403 khi đọc `lstDonHang` trên PROD do thiếu quyền list. Chưa biết đã được cấp chưa.
+- Gói 1.0.0.13 chưa deploy.
+- `lstLog` và index chưa tạo trên PROD.
+- Hạn chế đã biết: giữ hàng lúc thử lại khi giỏ nhiều món; `StopSelling` không chặn đơn từ giỏ; import Excel ghi đè `Stock`; 429/503 chưa xử lý ở lệnh đọc.
 
 ## File liên quan
 
 Trong `src/webparts/thanhLyTaiSan/components/`:
-- **Màn mới:** `orderDetail/AdminPurchasedItemsPage.tsx` + `.module.scss`; `orderDetail/utils/purchasedItemUtils.ts` + `.test.ts`
-- **Xuất Excel:** `services/transactionExportService.ts` (`exportPurchasedItemsToExcel`)
-- **Route, tab, menu, Quay lại:** `workspace/routePaths.ts` + `routePaths.test.ts`, `workspace/useWorkspaceData.ts`, `workspace/WorkspaceSidebar.tsx`, `OrderWorkspace.tsx`
+- **Mới:**
+  - `services/bankStatementParser.ts` + `.test.ts`
+  - `services/paymentRefService.ts`
+  - `orderDetail/utils/paymentReconciliationUtils.ts` + `.test.ts`
+  - `orderDetail/AdminPaymentReconciliationPage.tsx` + `.module.scss`
+- **Sửa:**
+  - `services/orderTransactionService.ts`: `updateOrderPaymentStatus` có `paymentRef` và `expectedTotalAmount`; test trong `.test.ts`
+  - `workspace/orderActions.ts`: `IPaymentConfirmation`
+  - `OrderWorkspace.tsx`, `workspace/WorkspaceSidebar.tsx`, `workspace/useWorkspaceData.ts` (tab `reconciliation`), `workspace/routePaths.ts` (`adminReconciliation`)
 
-Ở gốc: `config/package-solution.json` (version 1.0.0.13).
-- **Không commit:** `scriptSharePoint/` (chứa chứng chỉ, đã có trong `.gitignore`) và `powerAutomate/MOM_IssueMoM_PROD.zip` (untracked).
-- Gói dự phòng trong `sharepoint/solution/`: chỉ còn `..._backup-1.0.0.11.sppkg`. Không có bản sao của 1.0.0.12.
+Ngoài repo hoặc bị git bỏ qua:
+- `scriptSharePoint/Add-ThanhLyPaymentRefColumn.ps1` (cả thư mục có chứng chỉ, **không commit**).
+- File sao kê mẫu ở `Downloads/MAG sao kê.xls` (**không commit**).
+- `powerAutomate/MOM_IssueMoM_PROD.zip`: untracked, không commit.
 
 ## Bước tiếp theo (cụ thể, theo thứ tự)
 
-1. Hỏi người dùng có commit và push lên `main` không (lần trước họ chọn push thẳng `main`). Commit: 5 file sửa + 5 file mới ở trên. Không kèm MOM zip.
-2. Người dùng xử lý quyền: Site Owner cấp cho admin quyền đọc (thực tế cần Contribute) trên `lstDonHang` và `lstChiTietDonHang` ở site `ThanhLyTaiSanPROD`.
-3. Người dùng deploy 1.0.0.13 (App Catalog → Replace, Ctrl+F5). Claude không tự deploy.
-4. Người dùng thử, **chỉ đọc**: mở "Sản phẩm đã mua" → lọc, sắp xếp → bấm một mã đơn → bấm "Quay lại" phải về "Sản phẩm đã mua" → bấm Xuất Excel, kiểm tra file.
-5. Sau đó làm tiếp các bước còn treo của phiên trước: tạo `lstLog` và index bằng script, kiểm tra quyền `lstLog`, thử luồng Mua ngay → xóa đơn → xem Nhật ký.
+1. Hỏi người dùng có commit và push lên `main` không. Commit 7 file sửa + 7 file mới ở trên, không kèm MOM zip.
+2. Người dùng chạy `.\scriptSharePoint\Add-ThanhLyPaymentRefColumn.ps1 -Apply` trên PROD. **Phải làm trước khi deploy.**
+3. Đảm bảo admin đã có quyền đọc và sửa `lstDonHang` / `lstChiTietDonHang` (lỗi 403).
+4. Đóng gói: xóa `release/assets` và `release/manifests` → tăng `solution.version` lên 1.0.0.14 → `gulp bundle --ship` → `gulp package-solution --ship` → kiểm tra version và kích thước gói (khoảng 0,9 MB). Người dùng deploy.
+5. Người dùng thử đọc file trước: tải sao kê → kiểm tra số giao dịch, các tab, gợi ý ở "Cần chọn đơn". Sau đó xác nhận **1 đơn thật** → kiểm tra `PaymentRef`, trạng thái, email, Nhật ký → tải lại cùng file thì đơn đó phải nằm ở "Đã xử lý".
+6. Hỏi người dùng có cần bước tự chọn cột, thanh tiến độ, hay cảnh báo khi chuyển màn trong app không.
 
-Không chạy thao tác ghi trên workbench (dữ liệu PROD) khi chưa được đồng ý. Đóng gói luôn theo thứ tự: xóa `release/assets` và `release/manifests` → tăng `solution.version` → `gulp bundle --ship` → `gulp package-solution --ship`.
+Không chạy thao tác ghi trên workbench (dữ liệu PROD) khi chưa được đồng ý.

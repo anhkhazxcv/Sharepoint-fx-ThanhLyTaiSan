@@ -14,7 +14,8 @@ import {
   handleConfirmBulkPayment as runConfirmBulkPayment,
   handleDeleteOrder,
   handleEditOrder as runEditOrder,
-  type IOrderActionsContext
+  type IOrderActionsContext,
+  type IPaymentConfirmation
 } from './workspace/orderActions';
 import { ROUTE_PATHS, createReturnLocationState, getReturnPath } from './workspace/routePaths';
 import { useWorkspaceData } from './workspace/useWorkspaceData';
@@ -44,6 +45,13 @@ const AdminAuditLogPage = React.lazy(async () => {
 const AdminPurchasedItemsPage = React.lazy(async () => {
   const module = await import(/* webpackChunkName: 'admin-purchased-items-page' */ './orderDetail/AdminPurchasedItemsPage');
   return { default: module.AdminPurchasedItemsPage };
+});
+
+const AdminPaymentReconciliationPage = React.lazy(async () => {
+  const module = await import(
+    /* webpackChunkName: 'admin-payment-reconciliation-page' */ './orderDetail/AdminPaymentReconciliationPage'
+  );
+  return { default: module.AdminPaymentReconciliationPage };
 });
 
 const OrderDetailPage = React.lazy(async () => {
@@ -223,6 +231,13 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
   const handleConfirmBulkPayment = React.useCallback(
     (orderIds: string[]): Promise<string[]> => {
       return runConfirmBulkPayment(orderActionsContext, orderIds);
+    },
+    [orderActionsContext]
+  );
+
+  const handleConfirmReconciledPayments = React.useCallback(
+    (orderIds: string[], confirmations: Record<string, IPaymentConfirmation>): Promise<string[]> => {
+      return runConfirmBulkPayment(orderActionsContext, orderIds, confirmations);
     },
     [orderActionsContext]
   );
@@ -497,6 +512,30 @@ export function OrderWorkspace(props: IOrderWorkspaceProps): React.ReactElement 
                       onRetry={workspace.reloadAdminOrders}
                     >
                       <AdminPurchasedItemsPage orders={workspace.adminOrders} onOpenOrder={openAdminOrder} />
+                    </DataGate>
+                  </RequireAdmin>
+                }
+              />
+              <Route
+                path={ROUTE_PATHS.adminReconciliation}
+                element={
+                  <RequireAdmin hasAdminRole={workspace.hasAdminRole} isChecked={workspace.isAdminRoleChecked}>
+                    <DataGate
+                      isLoading={workspace.isLoadingAdminOrders}
+                      errorMessage={workspace.adminOrderLoadError}
+                      hasData={workspace.adminOrders.length > 0}
+                      loadingMessage="Đang tải đơn hàng..."
+                      onRetry={workspace.reloadAdminOrders}
+                    >
+                      <AdminPaymentReconciliationPage
+                        siteUrl={props.siteUrl}
+                        spHttpClient={props.spHttpClient}
+                        orders={workspace.adminOrders}
+                        bankInfoMap={workspace.bankInfoMap}
+                        isProcessing={workspace.adminActionLoading !== undefined}
+                        onConfirm={handleConfirmReconciledPayments}
+                        onOpenOrder={openAdminOrder}
+                      />
                     </DataGate>
                   </RequireAdmin>
                 }

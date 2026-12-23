@@ -8,7 +8,12 @@ jest.mock('@microsoft/sp-http', () => ({
 }));
 
 import type { SPHttpClient } from '@microsoft/sp-http';
-import { deleteUnpaidTransactionOrder, getTransactionsByUser, removeIncompleteOrder } from './orderTransactionService';
+import {
+  deleteUnpaidTransactionOrder,
+  getTransactionsByUser,
+  removeIncompleteOrder,
+  updateOrderPaymentStatus
+} from './orderTransactionService';
 
 type TMockResponse = {
   ok: boolean;
@@ -172,5 +177,79 @@ describe('orderTransactionService.removeIncompleteOrder', () => {
 
     expect(await run(jest.fn().mockRejectedValue(new Error('network')), post)).toBe(false);
     expect(await run(jest.fn().mockResolvedValue(createJsonResponse({ value: [{ Id: 30 }] })), post)).toBe(false);
+  });
+});
+
+describe('orderTransactionService.updateOrderPaymentStatus with a bank reference', () => {
+  function createClient(item: Record<string, unknown>): { client: SPHttpClient; post: jest.Mock } {
+    const get = jest.fn().mockResolvedValue(createJsonResponse({ value: [item] }));
+    const post = jest.fn().mockResolvedValue(createJsonResponse({}));
+    return { client: ({ get, post } as unknown) as SPHttpClient, post };
+  }
+
+  const baseOptions = {
+    siteUrl: 'https://contoso.sharepoint.com/sites/assets',
+    orderId: '800000000001',
+    paymentStatus: 'Đã thanh toán',
+    paymentRef: 'FT1, FT2',
+    expectedTotalAmount: 300000
+  };
+
+  it('writes the status and the reference in the same update', async () => {
+    const { client, post } = createClient({ Id: 7, PaymentStatus: 'Chờ xác nhận', TotalAmount: 300000 });
+
+    await updateOrderPaymentStatus({ ...baseOptions, spHttpClient: client });
+
+    expect(post).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(post.mock.calls[0][2].body)).toEqual({ PaymentStatus: 'Đã thanh toán', PaymentRef: 'FT1, FT2' });
+  });
+
+  it('refuses when the order was confirmed after the statement was read', async () => {
+    const { client, post } = createClient({ Id: 7, PaymentStatus: 'Đã thanh toán', TotalAmount: 300000 });
+
+    await expect(updateOrderPaymentStatus({ ...baseOptions, spHttpClient: client })).rejects.toThrow('Đã thanh toán');
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('refuses when the order total changed after the statement was read', async () => {
+    const { client, post } = createClient({ Id: 7, PaymentStatus: 'Chờ xác nhận', TotalAmount: 200000 });
+
+    await expect(updateOrderPaymentStatus({ ...baseOptions, spHttpClient: client })).rejects.toThrow('Tổng tiền');
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it('keeps the old behaviour without a reference: no PaymentRef and no extra fields read', async () => {
+    const get = jest.fn().mockResolvedValue(createJsonResponse({ value: [{ Id: 7 }] }));
+    const post = jest.fn().mockResolvedValue(createJsonResponse({}));
+
+    await updateOrderPaymentStatus({
+      siteUrl: baseOptions.siteUrl,
+      spHttpClient: ({ get, post } as unknown) as SPHttpClient,
+      orderId: '800000000001',
+      paymentStatus: 'Đã thanh toán'
+    });
+
+    expect(get.mock.calls[0][0]).toContain('$select=Id&');
+    expect(JSON.parse(post.mock.calls[0][2].body)).toEqual({ PaymentStatus: 'Đã thanh toán' });
+  });
+});
+
+describe('orderTransactionService.updateOrderPaymentStatus retry', () => {
+  it('lets a retry with the same bank reference through after a partial failure', async () => {
+    const get = jest.fn().mockResolvedValue(
+      createJsonResponse({ value: [{ Id: 7, PaymentStatus: 'Đã thanh toán', TotalAmount: 300000, PaymentRef: 'FT1' }] })
+    );
+    const post = jest.fn().mockResolvedValue(createJsonResponse({}));
+
+    await updateOrderPaymentStatus({
+      siteUrl: 'https://contoso.sharepoint.com/sites/assets',
+      spHttpClient: ({ get, post } as unknown) as SPHttpClient,
+      orderId: '800000000001',
+      paymentStatus: 'Đã thanh toán',
+      paymentRef: 'FT1',
+      expectedTotalAmount: 300000
+    });
+
+    expect(post).toHaveBeenCalledTimes(1);
   });
 });

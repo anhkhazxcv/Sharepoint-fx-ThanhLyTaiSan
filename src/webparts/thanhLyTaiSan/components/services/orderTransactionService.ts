@@ -61,6 +61,12 @@ export interface IUpdateOrderPaymentStatusOptions {
   spHttpClient: SPHttpClient;
   orderId: string;
   paymentStatus: string;
+  /**
+   * Chỉ màn Đối soát truyền: Số bút toán ghi vào cột PaymentRef trong CÙNG lần cập nhật với PaymentStatus.
+   * Khi có, đơn được kiểm tra lại ngay lúc ghi: phải còn "Chờ xác nhận" và tổng tiền chưa đổi.
+   */
+  paymentRef?: string;
+  expectedTotalAmount?: number;
 }
 
 export const STOCK_INSUFFICIENT_ERROR: string = 'Insufficient stock for selected items.';
@@ -378,16 +384,35 @@ export async function updateOrderPaymentStatus(options: IUpdateOrderPaymentStatu
     options.siteUrl,
     options.spHttpClient,
     LST_DON_HANG,
-    "OrderId eq '" + escapeODataValue(options.orderId) + "'"
+    "OrderId eq '" + escapeODataValue(options.orderId) + "'",
+    options.paymentRef ? ['Id', 'PaymentStatus', 'TotalAmount', 'PaymentRef'] : ['Id']
   );
 
   if (!listItem) {
     throw new Error('Không tìm thấy đơn hàng để cập nhật thanh toán.');
   }
 
-  await updateListItemById(options.siteUrl, options.spHttpClient, LST_DON_HANG, getNumberValue(listItem, ['Id']), {
-    PaymentStatus: options.paymentStatus
-  });
+  const payload: Record<string, unknown> = { PaymentStatus: options.paymentStatus };
+
+  if (options.paymentRef) {
+    // Đơn có thể đã được xác nhận hoặc sửa (giảm số lượng) sau khi admin đọc file sao kê.
+    const currentStatus: string = getStringValue(listItem, ['PaymentStatus']);
+    // Thử lại sau khi lần trước đã ghi xong thanh toán + Số bút toán nhưng lỗi ở bước sau: cho chạy tiếp.
+    const isRetryOfSameRef: boolean =
+      currentStatus === options.paymentStatus && getStringValue(listItem, ['PaymentRef']) === options.paymentRef;
+    if (currentStatus && currentStatus !== 'Chờ xác nhận' && !isRetryOfSameRef) {
+      throw new Error('Đơn ' + options.orderId + ' đã chuyển sang "' + currentStatus + '", không xác nhận lại.');
+    }
+    if (
+      options.expectedTotalAmount !== undefined &&
+      getNumberValue(listItem, ['TotalAmount']) !== options.expectedTotalAmount
+    ) {
+      throw new Error('Tổng tiền đơn ' + options.orderId + ' đã thay đổi. Tải lại danh sách rồi đối soát lại.');
+    }
+    payload.PaymentRef = options.paymentRef;
+  }
+
+  await updateListItemById(options.siteUrl, options.spHttpClient, LST_DON_HANG, getNumberValue(listItem, ['Id']), payload);
 }
 
 export interface IStockOperationContext {
